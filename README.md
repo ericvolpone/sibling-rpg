@@ -1,0 +1,39 @@
+# Sibling RPG
+
+A classic turn-based RPG starring three siblings. Play it at https://ericvolpone.github.io/sibling-rpg/
+
+Pick Eric (melee and tank), Shane (wand and offensive magic) or Melissa (bow and support magic). You start in that sibling's home town, then travel the map to find and recruit the other two.
+
+## Controls
+
+| Key | Does |
+| --- | --- |
+| WASD / arrows | Move |
+| Shift | Run |
+| E / Enter | Talk, open, confirm |
+| Space | Hop over creeks, pits, logs and fences, or down a ledge |
+| Tab | Party menu: talents, gear, items, quests, settings |
+| M | Map |
+| Esc | Back |
+| Q | Stop auto-battle |
+
+Phones and tablets get an on-screen stick and buttons. The game saves by itself, in the browser you play in.
+
+## Working on it
+
+```bash
+npm install
+npm run dev     # play locally
+npm test        # checks the world is walkable and the fights are fair
+npm run build
+```
+
+Pushing to `main` deploys to GitHub Pages.
+
+- `src/data/` heroes, talents, skills, enemies, items, quests: most tweaks happen here
+- `src/world/` the overworld, towns and dungeons
+- `src/core/` combat, party and save logic
+- `src/art/` all the pixel art, drawn in code
+- `src/scenes/`, `src/ui/` screens and menus
+
+In `npm run dev` the browser console has `dev.*` helpers, for example `dev.party(12, 3)`, `dev.go('grotto:0')`, `dev.boss('gravelmaw', 5)` and `dev.play()`, which plays through the recruiting quests by itself.
