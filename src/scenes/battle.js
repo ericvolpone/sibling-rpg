@@ -44,7 +44,7 @@ export async function battle(enemies, env, { boss = false } = {}) {
   S.sel = null; S.ui.cmd.innerHTML = ''; S.ui.autoBtn?.remove(); let out = B.fled ? 'fled' : B.over; B.commit();
   if (out === 'win') await victory(B, enemies); else if (out === 'lose') { stopMusic(); await say('The party has fallen...', 1900); } else await pause(300);
   if (out !== 'lose') for (const m of g.party) if (m.hp <= 0) m.hp = 1; clampVitals(g.party);
-  await fade(true); S.on = false; S.size = null; fit(236, 99); document.body.classList.remove('modern'); S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
+  await fade(true); S.on = false; S.size = null; fit(236, 99); S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
   return out;
 }
 async function modern(a) { const x = await modernTurn(scene, a); if (!x.auto) return x; scene.auto = true; autoButton(); return scene.B.autoAction(a); }
@@ -54,7 +54,7 @@ function tween(ms, f) { ms /= opts.speed; return new Promise((r) => { const t0 =
 // ---------------------------------------------------------------- UI
 function buildUI() {
   const S = scene, box = el('div'), order = el('div', 'win order'), bot = el('div', 'bot'), cmd = el('div', 'win cmd'), stat = el('div', 'win stat'); box.style.cssText = 'position:absolute;inset:0;pointer-events:none';
-  document.body.classList.toggle('modern', S.modern); if (S.modern) { cmd.className = 'panel'; stat.className = 'cards'; }
+  if (S.modern) { cmd.className = 'panel'; stat.className = 'cards'; }
   bot.append(cmd, stat); box.append(order, bot); root.append(box); S.ui = { box, order, bot, cmd, stat };
   S.foes = S.B.enemies.map((a) => { const d = el('div', 'foe'); fx.append(d); return d; }); refresh();
 }

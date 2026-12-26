@@ -5,7 +5,7 @@ import { HEROES, xpNeed, STAT_NAMES, TRAIN, TRAIN_MAX } from '../data/heroes.js'
 import { SKILLS } from '../data/skills.js';
 import { ITEMS, GEAR } from '../data/items.js';
 import { QUESTS, questText, tracker } from '../data/quests.js';
-import { el, root, list, img, bar, esc, toast, ask, ui, chips } from '../ui/ui.js';
+import { el, root, list, img, bar, esc, toast, ask, ui, chips, skin } from '../ui/ui.js';
 import { audio, sfx, setVolumes } from '../core/audio.js';
 import { portrait, fighter, LOOKS } from '../art/people.js';
 import { icon, gearIcon, itemIcon, skillLook, byPower } from '../art/icons.js';
@@ -17,11 +17,11 @@ const nm = (m) => HEROES[m.id].name, pic = (m, s = 1.6) => img(portrait(m.id, LO
 let last = 0;
 export async function openMenu() {
   const box = el('div', 'full'), side = el('div', 'side'), main = el('div', 'win main'), purse = el('div', 'win purse'); side.append(purse); box.append(side, main); root.append(box); sfx('ok'); let out = null;
-  const tabs = [['Party', party], ['Talents', talents], ['Gear', gear], ['Items', items], ['Quests', quests], ['Map', () => openMap()], ['Settings', settings]];
+  const tabs = [['Party', party, 'party'], ['Talents', talents, 'star'], ['Gear', gear, 'sword'], ['Items', items, 'bag'], ['Quests', quests, 'page'], ['Map', () => openMap(), 'map'], ['Settings', settings, 'auto']];
   for (;;) {
     const t = Math.floor(g.time / 60); purse.innerHTML = `<span class="gold">${g.gold}</span> gold<br><span class="dim">${Math.floor(t / 60)}h ${t % 60}m played</span>`;
     const tp = g.party.reduce((a, m) => a + m.tp, 0);
-    const i = await list(tabs.map(([n], k) => ({ label: n, value: k, right: n === 'Talents' && tp ? `+${tp}` : undefined })), { parent: side, start: last, cls: 'closable', onMove: (it) => { main.innerHTML = ''; preview(it.value, main); } });
+    const i = await list(tabs.map(([n, , ic], k) => ({ html: `${icon(ic, 26)}<span>${n}</span>${n === 'Talents' && tp ? `<em>+${tp}</em>` : ''}`, value: k })), { parent: side, start: last, cls: 'closable nav', onMove: (it) => { main.innerHTML = ''; preview(it.value, main); } });
     if (i === null) break; last = i; main.innerHTML = ''; out = await tabs[i][1](main); if (out === 'title') break;
   }
   box.remove(); save(); return out;
@@ -109,9 +109,9 @@ const help = () => `<h2>Settings</h2><div class="help scroll">${input.touch ? '<
 export async function settings(main, title = false) {
   let at = 0; const pct = (v) => `${Math.round(v * 100)}%`;
   for (;;) {
-    main.innerHTML = help(); const rows = [{ label: 'Music', right: pct(audio.music), value: 'music' }, { label: 'Sound', right: pct(audio.sfx), value: 'sfx' }, { label: 'Battle style', right: opts.style === 'retro' ? 'Retro' : 'Modern', value: 'style' }, { label: 'Battle speed', right: `${opts.speed}x`, value: 'speed' }, { label: 'Fullscreen', value: 'full', right: document.fullscreenElement ? 'On' : 'Off' }]; if (!title) rows.push({ label: 'Save game', value: 'save' }, { label: 'Save and quit to title', value: 'title' });
+    main.innerHTML = help(); const rows = [{ label: 'Music', right: pct(audio.music), value: 'music' }, { label: 'Sound', right: pct(audio.sfx), value: 'sfx' }, { label: 'Interface', right: opts.style === 'retro' ? 'Retro' : 'Modern', value: 'style' }, { label: 'Battle speed', right: `${opts.speed}x`, value: 'speed' }, { label: 'Fullscreen', value: 'full', right: document.fullscreenElement ? 'On' : 'Off' }]; if (!title) rows.push({ label: 'Save game', value: 'save' }, { label: 'Save and quit to title', value: 'title' });
     const v = await list(rows, { parent: main, cls: 'closable', start: at }); if (v === null) return; at = rows.findIndex((r) => r.value === v);
-    if (v === 'music' || v === 'sfx') { audio[v] = audio[v] >= 1 ? 0 : Math.min(1, Math.round((audio[v] + 0.2) * 5) / 5); setVolumes(); } if (v === 'style') { opts.style = opts.style === 'retro' ? 'modern' : 'retro'; toast(opts.style === 'retro' ? 'Retro: classic menus.' : 'Modern: every skill on one screen.'); } if (v === 'speed') opts.speed = opts.speed === 1 ? 1.5 : opts.speed === 1.5 ? 2.5 : 1; if (v === 'full') { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { toast('Fullscreen isn’t available here.'); } } saveOpts();
+    if (v === 'music' || v === 'sfx') { audio[v] = audio[v] >= 1 ? 0 : Math.min(1, Math.round((audio[v] + 0.2) * 5) / 5); setVolumes(); } if (v === 'style') { opts.style = opts.style === 'retro' ? 'modern' : 'retro'; toast(opts.style === 'retro' ? 'Retro interface' : 'Modern interface'); skin(opts.style); } if (v === 'speed') opts.speed = opts.speed === 1 ? 1.5 : opts.speed === 1.5 ? 2.5 : 1; if (v === 'full') { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { toast('Fullscreen isn’t available here.'); } } saveOpts();
     if (v === 'save') toast(save() ? 'Game saved.' : 'Couldn’t save: this browser is blocking storage.'); if (v === 'title') { save(); return 'title'; }
   }
 }

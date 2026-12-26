@@ -145,3 +145,30 @@ body:has(.full) #toasts { top: auto; bottom: 112px; }
 @media (max-width: 640px) { .panel { height: clamp(214px, calc(58 * var(--vh, 1vh) - 72px), 400px); } }
 @media (max-width: 640px) { .cmd { height: clamp(186px, calc(58 * var(--vh, 1vh) - 124px), 232px); } }
 @media (max-height: 520px) and (orientation: landscape) { .order, .modern .order { left: 50%; top: 4px; padding: 3px 6px; } .order > div, .modern .order > div { width: 27px; height: 27px; } .order > div:nth-child(n+7) { display: none; } }
+
+/* The Modern interface everywhere else: charcoal panels, tiles instead of a pointing cursor, gold for what's picked */
+body:not(.modern) .nav .ic, body:not(.modern) #pad .ic { display: none; }
+body.modern { --dim: #a4a8c0; --blue1: #262938; --blue2: #12131f; --line: #ffffff30; }
+.modern .win { background: linear-gradient(180deg, #1e2032, #10111b); border: 2px solid #ffffff24; border-radius: 14px; box-shadow: 0 8px 24px #000a; text-shadow: none; }
+.modern .item { padding-left: 12px; border-radius: 9px; border: 2px solid #ffffff17; background: linear-gradient(100deg, #ffffff12, #ffffff06); }
+.modern .item.on { border-color: var(--gold); background: linear-gradient(100deg, #6a552499, #33291a99); } .modern .item.on::before { content: none; } .modern .item.off { color: #7f839c; } .modern .items { gap: 5px 6px; }
+.modern .rows .item, .modern .rows .item + .item { padding-left: 10px; border: 2px solid #ffffff17; } .modern .rows .item.worn { border-color: #ffd76a66; }
+.modern .tree .item { padding-left: 10px; border-color: #ffffff1c; background: #ffffff08; } .modern .tree .item.can { border-color: #7ee78799; } .modern .tree .item.have { border-color: var(--gold); background: #ffd76a1a; } .modern .tree .item.on { box-shadow: 0 0 0 2px #fff; }
+.modern .close { border: 0; border-radius: 50%; background: #ffffff1f; }
+.modern .card, .modern .fit, .modern .slot { background: #ffffff0b; border-radius: 10px; } .modern .slot.on { background: #ffd76a1f; } .modern .chip { border-radius: 20px; background: #ffffff10; border-color: #ffffff22; } .modern .chip.on { background: linear-gradient(#ffd76a, #e0a03c); border-color: #fff2b8; } .modern .chip.wide { border-color: var(--good); }
+.modern .main .foot { border-top: 0; background: #00000040; border-radius: 10px; padding: 7px 10px; } .modern .gobtn { border-radius: 10px; } .modern .gobtn.off { background: #3a3d4e; border-color: #5a5e74; color: #a4a8c0; }
+.modern .bar { background: #05060c; border-color: #05060c; } .modern .toast { background: #14151ff0; border-color: #ffffff2a; border-radius: 20px; padding: 6px 18px; } .modern .toast.big { border-color: var(--gold); }
+.modern .say .face { background: linear-gradient(#33374e, #20222f); border-radius: 10px; } .modern .say .name { font-weight: 500; }
+.modern .track, .modern .vit > div, .modern .hint, .modern .tag { background: #12131fc4; border-radius: 10px; text-shadow: none; } .modern .mini { border: 2px solid #ffffff30; border-radius: 10px; box-shadow: 0 4px 14px #0008; overflow: visible; } .modern .mini canvas { border-radius: 8px; }
+.modern .hint kbd, .modern .help kbd { background: #ffffff22; color: var(--ink); }
+.modern .stick { background: #12131f80; border: 2px solid #ffffff38; } .modern .stick i { background: linear-gradient(#ffffffa0, #ffffff60); } .modern .btns button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; font-size: 17px; border: 2px solid #ffffff30; border-radius: 14px; background: linear-gradient(#33374ed0, #1a1c28d0); } .modern .btns button:active { border-color: var(--gold); }
+.modern .pick { background: #0b0c14e0; } .modern .pick .item { border: 2px solid #ffffff24; border-radius: 14px; background: linear-gradient(180deg, #262938, #12131f); padding-left: 14px; } .modern .pick .item.on { border-color: var(--gold); background: linear-gradient(180deg, #4a3f22, #1b1720); }
+.modern .nav .item { min-height: 46px; } .modern .nav em { color: var(--good); }
+@media (max-width: 640px) {
+  .modern .full > .side .nav .items { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; padding-right: 0; gap: 6px; } .modern .full > .side .nav .item { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 58px; font-size: 19px; line-height: 1; text-align: center; } .modern .nav .item span { flex: none; } .modern .nav .item em { position: absolute; right: 4px; top: 3px; font-size: 16px; line-height: 1; }
+  .modern .nav .close { top: auto; right: 12px; bottom: 10px; width: calc((100% - 42px) / 4); height: 58px; border-radius: 9px; font-size: 24px; }
+  .modern .rows .item { padding-left: 8px; }
+}
+@media (max-height: 520px) { .modern .main .foot:has(.fd) { background: #191b29; } .modern .nav .item { min-height: 38px; padding-top: 1px; padding-bottom: 1px; } .modern .btns button { font-size: 15px; } .modern .btns .ic { width: 18px !important; height: 18px !important; } }
+.modern .four .close { display: none; } .modern .choice .close { top: -17px; right: -8px; background: #33374e; border: 2px solid #ffffff30; }
+@media (min-width: 641px) { .modern .nav .close { width: 26px; height: 26px; top: 18px; right: 18px; font-size: 16px; padding: 0; line-height: 1; } }

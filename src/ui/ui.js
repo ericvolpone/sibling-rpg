@@ -78,6 +78,9 @@ export function toast(html, cls = '') { if (!cls) for (const t of document.query
 let ban; export const bannerUp = () => !!ban?.isConnected;
 export function banner(title, sub = '', cls = '') { ban?.remove(); const b = (ban = el('div', `banner ${cls}`, `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`)); root.append(b); setTimeout(() => b.remove(), 3400); }
 
+/** Dress the whole interface as Modern or Retro. */
+export const skin = (style) => document.body.classList.toggle('modern', style !== 'retro');
+
 /** A row of small filter buttons. */
 export function chips(labels, on, pick) { const d = el('div', 'chips'); labels.forEach((l, i) => { const b = el('button', `chip ${i === on ? 'on' : ''}`, l); b.type = 'button'; b.addEventListener('click', () => pick(i)); d.append(b); }); return d; }
 

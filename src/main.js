@@ -6,14 +6,17 @@ import { fit } from './core/view.js';
 import { input, touchControls } from './core/input.js';
 import { unlock } from './core/audio.js';
 import * as state from './core/state.js';
-import { ui, fade, root } from './ui/ui.js';
+import { ui, fade, root, skin } from './ui/ui.js';
 import { field, setBattle } from './scenes/field.js';
 import { battle, scene, updateBattle, drawBattle } from './scenes/battle.js';
 import { title, runTitle, drawTitle, intro } from './scenes/title.js';
 import { openMenu } from './scenes/menu.js';
 import { openMap } from './scenes/map.js';
+import { icon } from './art/icons.js';
 
-fit(); touchControls(document.body); setBattle(battle);
+fit(); skin(state.opts.style); touchControls(document.body);
+document.querySelectorAll('#pad button').forEach((b) => b.insertAdjacentHTML('afterbegin', icon({ menu: 'bag', map: 'map', hop: 'run', ok: 'talk' }[b.dataset.a], 24))); // Retro hides these
+ setBattle(battle);
 input.onAny = unlock;
 input.onPress = (a, rep) => {
   if (ui.handle(a, rep) || rep || !field.on || scene.on || field.locked) return;

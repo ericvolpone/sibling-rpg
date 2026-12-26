@@ -5,7 +5,7 @@ import { ITEMS, GEAR } from '../data/items.js';
 import { HEROES, STAT_NAMES } from '../data/heroes.js';
 import { list, ask, say, toast, fade, wait, el, root, esc, chips } from '../ui/ui.js';
 import { sfx } from '../core/audio.js';
-import { gearIcon, itemIcon } from '../art/icons.js';
+import { icon, gearIcon, itemIcon } from '../art/icons.js';
 
 export async function rest(name, price, camp) {
   if (name) {
@@ -45,7 +45,7 @@ export async function shop(name) {
   const gold = () => { purse.innerHTML = `<span class="gold">${g.gold}</span> gold`; }; gold(); let tab = 0;
   for (;;) {
     main.innerHTML = `<h2>${esc(name)}</h2><div class="dim">Take your time. Everything’s priced to move.</div>`;
-    const mode = await list([{ label: 'Buy items', value: 0 }, { label: 'Buy gear', value: 1 }, { label: 'Sell', value: 2 }, { label: 'Leave', value: 3 }], { parent: side, start: tab });
+    const mode = await list([['Buy items', 'bag'], ['Buy gear', 'sword'], ['Sell', 'coin'], ['Leave', 'run']].map(([n, ic], value) => ({ value, html: `${icon(ic, 26)}<span>${n}</span>` })), { parent: side, start: tab, cls: 'nav four' });
     if (mode === null || mode === 3) break; tab = mode; let at = 0, armed, f = 0;
     for (;;) {
       const filters = mode === 0 ? [] : mode === 1 ? ['All', ...g.party.map((m) => HEROES[m.id].name), 'Charms'] : ['Gear', 'Items'], ref = {}, foot = el('div', 'foot'); let items;

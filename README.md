@@ -19,7 +19,7 @@ Pick Eric (melee and tank), Shane (wand and offensive magic) or Melissa (bow and
 
 Phones and tablets get an on-screen stick and buttons. The game saves by itself, in the browser you play in.
 
-On touch, tap something once to read about it and tap it again to use it. Battles come in two styles, Modern (every skill on one screen) and Retro (classic menus); switch in Settings.
+On touch, tap something once to read about it and tap it again to use it. The whole interface comes in two styles, Modern (dark panels, every skill on one screen) and Retro (classic blue windows); switch in Settings.
 
 ## Working on it
 
