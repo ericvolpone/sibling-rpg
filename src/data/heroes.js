@@ -102,4 +102,7 @@ export const HERO_IDS = Object.keys(HEROES);
 export const MAX_LEVEL = 30;
 export const xpNeed = (lvl) => Math.round(14 + 17 * Math.pow(lvl, 1.65));
 
+/** Spare talent points can train a stat instead: flat gain per point, up to TRAIN_MAX points each. */
+export const TRAIN = { hp: 10, mp: 5, str: 2, mag: 2, def: 2, res: 2, spd: 1, lck: 2 }, TRAIN_MAX = 10;
+
 export const STAT_NAMES = { hp: 'HP', mp: 'MP', str: 'STR', mag: 'MAG', def: 'DEF', res: 'RES', spd: 'SPD', lck: 'LCK' };

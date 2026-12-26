@@ -1,6 +1,6 @@
 /** Plays thousands of auto-battles to keep the difficulty curve honest. Run: npm test */
 import { Battle, makeEnemy, rollGroup } from '../src/core/battle.js';
-import { newMember, heal, learn, canLearn } from '../src/core/party.js';
+import { newMember, heal, learn, canLearn, breather } from '../src/core/party.js';
 import { HEROES } from '../src/data/heroes.js';
 import { GEAR } from '../src/data/items.js';
 import { ENCOUNTERS } from '../src/data/enemies.js';
@@ -33,7 +33,7 @@ function gauntlet(label, ids, lvl, tier, zone, zl, min) {
   let runs = 0, first = 0, turns = 0, fights = 0;
   for (let i = 0; i < N; i++) {
     const party = build(ids, lvl, tier); let k = 0;
-    while (k < 15) { const b = fight(party, rollGroup(ENCOUNTERS[zone], zl, ids.length, rng), {}); turns += b.turns; fights++; if (b.over !== 'win') break; if (!k) first++; k++; for (const m of party) if (m.hp <= 0) m.hp = 1; }
+    while (k < 15) { const b = fight(party, rollGroup(ENCOUNTERS[zone], zl, ids.length, rng), {}); turns += b.turns; fights++; if (b.over !== 'win') break; if (!k) first++; k++; for (const m of party) if (m.hp <= 0) m.hp = 1; breather(party); }
     runs += k;
   }
   const avg = runs / N, w = first / N, ok = w >= 0.95 && avg >= min; if (!ok) bad++;

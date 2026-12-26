@@ -1,5 +1,5 @@
 /** Party members: stats, leveling, talents, gear. No DOM. */
-import { HEROES, MAX_LEVEL, xpNeed } from '../data/heroes.js';
+import { HEROES, MAX_LEVEL, xpNeed, TRAIN, TRAIN_MAX } from '../data/heroes.js';
 import { GEAR } from '../data/items.js';
 
 export function newMember(id, lvl = 1) {
@@ -31,6 +31,7 @@ export function statsOf(m, party = [m]) {
     for (const [k, v] of Object.entries(GEAR[gid].mods)) s[k] = (s[k] || 0) + v;
   }
   for (const k of Object.keys(h.base)) s[k] *= 1 + mod(m, k);
+  for (const [k, n] of Object.entries(m.train || {})) s[k] += TRAIN[k] * n; // flat, on top of everything
   const breakfast = party.reduce((a, p) => a + mod(p, 'partyHp'), 0);
   s.hp *= 1 + breakfast;
   for (const k of Object.keys(s)) s[k] = Math.round(s[k]);
@@ -69,4 +70,15 @@ export function canLearn(m, b, n) {
   return m.tp > 0 && (m.talents[n.id] || 0) < n.max && branchPoints(m, b) >= n.req;
 }
 export function learn(m, b, n) { if (!canLearn(m, b, n)) return false; m.talents[n.id] = (m.talents[n.id] || 0) + 1; m.tp--; return true; }
-export function respec(m) { m.tp += Object.values(m.talents).reduce((a, b) => a + b, 0); m.talents = {}; }
+export const spent = (m) => [...Object.values(m.talents), ...Object.values(m.train || {})].reduce((a, b) => a + b, 0);
+export function respec(m) { m.tp += spent(m); m.talents = {}; m.train = {}; }
+export const canTrain = (m, k) => m.tp > 0 && (m.train?.[k] || 0) < TRAIN_MAX;
+export function train(m, k) { if (!canTrain(m, k)) return false; (m.train ??= {})[k] = (m.train[k] || 0) + 1; m.tp--; return true; }
+
+/** Catching their breath: everyone gets a little MP back after a won fight. */
+export const BREATHER = 0.05;
+export function breather(party) { for (const m of party) { const s = statsOf(m, party); m.mp = Math.min(s.mp, m.mp + Math.ceil(s.mp * BREATHER)); } }
+
+// what each sibling cares about, for sorting gear best to worst
+const WORTH = { eric: { atk: 1, str: 1, def: 1, res: 0.8, hp: 0.25 }, shane: { matk: 1, mag: 1, mp: 0.3, def: 0.7, res: 0.7, hp: 0.2 }, melissa: { atk: 0.8, str: 0.8, matk: 0.7, mag: 0.7, mp: 0.2, def: 0.8, res: 0.8, hp: 0.25 } };
+export function worth(heroId, gearId) { const w = WORTH[heroId]; return gearId ? Object.entries(GEAR[gearId].mods).reduce((a, [k, v]) => a + v * (w[k] ?? { spd: 1.5, lck: 0.5 }[k] ?? 0.05), 0) : 0; }

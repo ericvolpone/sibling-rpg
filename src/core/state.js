@@ -6,7 +6,7 @@ import { audio } from './audio.js';
 
 const KEY = 'sibling-rpg:', V = 1;
 export let g = null;
-export const opts = { speed: 1, ...read('opts') };
+export const opts = { speed: 1, style: 'modern', ...read('opts') };
 Object.assign(audio, { music: opts.music ?? audio.music, sfx: opts.sfx ?? audio.sfx });
 function read(k) { try { return JSON.parse(localStorage.getItem(KEY + k)) || null; } catch { return null; } }
 function write(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } }

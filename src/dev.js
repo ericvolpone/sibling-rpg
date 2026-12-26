@@ -10,7 +10,7 @@ import { GEAR } from './data/items.js';
 import { ENCOUNTERS } from './data/enemies.js';
 import { dungeon } from './world/dungeon.js';
 import { canStep, canHop, DIRS, idx } from './world/tiles.js';
-import { PLACES } from './world/overworld.js';
+import { PLACES, ZONES } from './world/overworld.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = async (code, ms = 40) => { dispatchEvent(new KeyboardEvent('keydown', { code })); await wait(ms); dispatchEvent(new KeyboardEvent('keyup', { code })); await wait(60); };
 window.dev = {
@@ -28,17 +28,18 @@ Object.assign(window.dev, {
   /** Spend everyone's talent points at random. */
   talents() { for (const m of state.g.party) for (let i = 0; m.tp > 0 && i < 300; i++) { const b = i % 3, n = HEROES[m.id].tree[b].nodes[Math.floor(Math.random() * 5)]; if (canLearn(m, b, n)) learn(m, b, n); } heal(state.g.party); field.sync(); },
   log: [], bot(on = true) { clearInterval(this.iv); if (on) this.iv = setInterval(() => { if (scene.on && !scene.B.over) scene.auto = true; if (ui.busy) key('Enter', 20); }, 170); },
-  route(tx, ty, beside) {
-    const M = field.map, g = state.g, from = new Map([[idx(M, g.x, g.y), null]]), q = [[g.x, g.y]];
+  /** Shortest path, going around the high-level zones when there is a way around. */
+  route(tx, ty, beside, safe = field.map.id === 'world') {
+    const M = field.map, hard = safe ? ['frost', 'mirewood'].map((z) => ZONES.indexOf(z)).filter((z) => z >= 0) : [], g = state.g, from = new Map([[idx(M, g.x, g.y), null]]), q = [[g.x, g.y]];
     for (let k = 0; k < q.length; k++) {
       const [x, y] = q[k]; if (beside ? Math.abs(x - tx) + Math.abs(y - ty) === 1 : x === tx && y === ty) { const p = []; let c = idx(M, x, y); while (from.get(c)) { p.unshift(from.get(c)); c = from.get(c).c; } return p; }
       for (const [d, [dx, dy]] of Object.entries(DIRS)) for (const hop of [0, 1]) {
-        const n = hop ? canHop(M, x, y, dx, dy, field.swim) : canStep(M, x, y, dx, dy, field.swim) ? 1 : 0, nx = x + dx * n, ny = y + dy * n; if (!n || from.has(idx(M, nx, ny)) || field.solid(nx, ny)) continue;
+        const n = hop ? canHop(M, x, y, dx, dy, field.swim) : canStep(M, x, y, dx, dy, field.swim) ? 1 : 0, nx = x + dx * n, ny = y + dy * n; if (!n || from.has(idx(M, nx, ny)) || field.solid(nx, ny) || (safe && hard.includes(M.zone[idx(M, nx, ny)]) && !hard.includes(M.zone[idx(M, x, y)]))) continue;
         if (field.ents.some((e) => FL.has(e.kind) && e.x === nx && e.y === ny) && !(nx === tx && ny === ty)) continue;
         from.set(idx(M, nx, ny), { c: idx(M, x, y), d, hop }); q.push([nx, ny]);
       }
     }
-    return null;
+    return safe ? this.route(tx, ty, beside, false) : null;
   },
   idle: async () => { for (let i = 0, n = 0; n < 4 && i < 2400; i++) { n = ui.busy || field.locked || field.move || scene.on ? 0 : n + 1; await wait(50); } },
   async walk(tx, ty, beside = false) {

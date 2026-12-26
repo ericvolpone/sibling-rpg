@@ -7,7 +7,7 @@ import { sfx, play } from '../core/audio.js';
 import { ui, el, root, say, ask, toast, banner, bannerUp, fade, bar } from '../ui/ui.js';
 import { statsOf } from '../core/party.js';
 import { Ground, object, prop, house, townIcon, TS } from '../art/tiles.js';
-import { walker, portrait, LOOKS } from '../art/people.js';
+import { walker, portrait, outfit, LOOKS } from '../art/people.js';
 import { monster } from '../art/monsters.js';
 import { overworld, PLACES, ZONES, ZONE_NAMES } from '../world/overworld.js';
 import { dungeon, DUNGEONS } from '../world/dungeon.js';
@@ -245,9 +245,9 @@ export const field = {
     for (let k = Math.min(2, g.party.length - 1); k > 0; k--) {
       const b = this.trail[k - 1], a = this.trail[k] || b; if (!b) continue; const moving = t < 1 && (a.x !== b.x || a.y !== b.y), dist = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
       const x = (a.x + (b.x - a.x) * t) * TS, y = (a.y + (b.y - a.y) * t) * TS; if (Math.abs(x - me.x) + Math.abs(y - me.y) < 3) continue;
-      this.person(tall, g.party[k].id, LOOKS[g.party[k].id], b.dir, moving ? frame : 0, x, y, dist === 2 && t < 1 ? Math.sin(t * Math.PI) * 12 : 0, ox, oy, true);
+      this.person(tall, `${g.party[k].id}:${g.party[k].gear.armor}`, outfit(g.party[k].id, g.party[k].gear), b.dir, moving ? frame : 0, x, y, dist === 2 && t < 1 ? Math.sin(t * Math.PI) * 12 : 0, ox, oy, true);
     }
-    this.person(tall, g.party[0].id, LOOKS[g.party[0].id], g.dir, frame, me.x, me.y, me.z, ox, oy, true);
+    this.person(tall, `${g.party[0].id}:${g.party[0].gear.armor}`, outfit(g.party[0].id, g.party[0].gear), g.dir, frame, me.x, me.y, me.z, ox, oy, true);
     tall.sort((a, b) => a.y - b.y); for (const q of tall) q.f();
     for (const p of this.parts) { if (p.ring) { ctx.strokeStyle = `rgba(230,246,255,${0.7 * (1 - p.t / p.life)})`; ctx.beginPath(); ctx.ellipse(p.x - ox, p.y - oy, 4 + p.t * 14, 2 + p.t * 6, 0, 0, 7); ctx.stroke(); } else { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - ox), Math.round(p.y - oy), 2, 2); } }
     this.weather(ox, oy, vw, vh);

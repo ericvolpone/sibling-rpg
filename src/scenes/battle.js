@@ -1,7 +1,7 @@
 /** The battle screen: plays back what core/battle.js decides. */
-import { ctx, cv, view } from '../core/view.js';
+import { ctx, cv, view, fit } from '../core/view.js';
 import { g, opts, partyXp, giveItem } from '../core/state.js';
-import { statsOf, skillsOf, clampVitals } from '../core/party.js';
+import { statsOf, skillsOf, clampVitals, breather } from '../core/party.js';
 import { Battle } from '../core/battle.js';
 import { SKILLS, STATUS } from '../data/skills.js';
 import { ITEMS } from '../data/items.js';
@@ -16,6 +16,10 @@ import { ui, el, root, list, img, bar, wait, fade, battleWipe, esc, toast } from
 import { sfx, play, stopMusic } from '../core/audio.js';
 import { hash, noise, fbm } from '../core/rng.js';
 
+import { modernTurn, heroCard, statusIcons } from './modern.js';
+import { icon, itemIcon, skillLook, byPower } from '../art/icons.js';
+import { itemOrder } from './shop.js';
+
 const fx = document.getElementById('fx');
 export const scene = { on: false };
 const FXC = { fire: ['#ffd25a', '#ff8a3c', '#e0482f'], ice: ['#ffffff', '#a8e0ff', '#6fb0f0'], bolt: ['#ffffff', '#fff08a', '#b8a0ff'], arcane: ['#d8a6ff', '#8a5ae0', '#ffffff'], leaf: ['#8fd06a', '#4f9a48', '#f07a9a'], heal: ['#8df58f', '#ffffff', '#ffd1e0'], water: ['#dff4fb', '#5aa2d6', '#2f5fa8'], shine: ['#ffffff', '#fff08a', '#d8a6ff'], shout: ['#ffb36a', '#ffffff', '#ff6b5a'], guard: ['#cfe8ff', '#8fc0f0', '#ffffff'], wind: ['#ffffff', '#b8f0d8', '#8ad0ff'], note: ['#ffd1e0', '#d8a6ff', '#ffffff'], mark: ['#ff6b6b', '#ffffff', '#ff6b6b'], quake: ['#c8a878', '#8a6a4a', '#e8d8b8'], meteor: ['#ffd25a', '#ff8a3c', '#ffffff'] };
@@ -24,7 +28,7 @@ const FXS = { slash: 'hit', claw: 'hit', bash: 'hit', cleave: 'hit', arrow: 'arr
 export async function battle(enemies, env, { boss = false } = {}) {
   const S = scene; stopMusic(); sfx('encounter'); await battleWipe(); play(boss ? 'boss' : 'battle');
   const B = new Battle(g.party, enemies, { items: g.items });
-  Object.assign(S, { on: true, B, env, t: 0, parts: [], bolts: [], shake: 0, flash: 0, bg: null, sel: null, auto: false, msg: null });
+  Object.assign(S, { on: true, modern: opts.style !== 'retro', last: null, B, env, t: 0, parts: [], bolts: [], shake: 0, flash: 0, bg: null, sel: null, auto: false, msg: null });
   B.enemies.forEach((a, i) => { a.v = { i, n: B.enemies.length, x: 0, y: 0, dx: -60, dy: 0, a: 1, hit: 0, ph: i * 1.7 }; a.show = a.hp; });
   B.heroes.forEach((a, i) => { a.v = { i, n: B.heroes.length, x: 0, y: 0, dx: 70, dy: 0, a: 1, hit: 0, pose: null, ph: i * 1.3 }; a.show = a.hp; });
   document.body.classList.add('modal'); buildUI(); layout(); requestAnimationFrame(() => fade(false, 200));
@@ -32,30 +36,32 @@ export async function battle(enemies, env, { boss = false } = {}) {
   await say(boss ? `${enemies[0].label} attacks!` : enemies.length > 1 ? 'Monsters attack!' : `A ${enemies[0].name} attacks!`, 800);
 
   while (!B.over && !B.fled) {
-    const { actor, events, skip } = B.next(); drawOrder(actor); refresh(actor); if (events.length) await playback(events); if (skip || B.over) { refresh(); continue; }
+    const { actor, events, skip } = B.next(); S.cur = actor; drawOrder(actor); refresh(); if (events.length) await playback(events); if (skip || B.over) { refresh(); continue; }
     let act;
-    if (actor.enemy) { await pause(260); act = B.enemyAction(actor); } else if (S.auto) { await pause(200); act = B.autoAction(actor); } else { actor.v.pose = 'ready'; act = await command(actor); }
+    if (actor.enemy) { await pause(260); act = B.enemyAction(actor); } else if (S.auto) { await pause(200); act = B.autoAction(actor); } else { actor.v.pose = 'ready'; act = S.modern ? await modern(actor) : await command(actor); }
     if (actor.member) actor.v.pose = null; drawOrder(actor); await playback(B.act(actor, act)); refresh(); await pause(140);
   }
   S.sel = null; S.ui.cmd.innerHTML = ''; S.ui.autoBtn?.remove(); let out = B.fled ? 'fled' : B.over; B.commit();
   if (out === 'win') await victory(B, enemies); else if (out === 'lose') { stopMusic(); await say('The party has fallen...', 1900); } else await pause(300);
   if (out !== 'lose') for (const m of g.party) if (m.hp <= 0) m.hp = 1; clampVitals(g.party);
-  await fade(true); S.on = false; S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
+  await fade(true); S.on = false; fit(236); document.body.classList.remove('modern'); S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
   return out;
 }
+async function modern(a) { const x = await modernTurn(scene, a); if (!x.auto) return x; scene.auto = true; autoButton(); return scene.B.autoAction(a); }
 const pause = (ms) => wait(ms / opts.speed);
 function tween(ms, f) { ms /= opts.speed; return new Promise((r) => { const t0 = performance.now(); const go = () => { const k = Math.min(1, (performance.now() - t0) / ms); f(1 - (1 - k) ** 2); k < 1 ? setTimeout(go, 12) : r(); }; go(); }); }
 
 // ---------------------------------------------------------------- UI
 function buildUI() {
   const S = scene, box = el('div'), order = el('div', 'win order'), bot = el('div', 'bot'), cmd = el('div', 'win cmd'), stat = el('div', 'win stat'); box.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  document.body.classList.toggle('modern', S.modern); if (S.modern) { cmd.className = 'panel'; stat.className = 'cards'; }
   bot.append(cmd, stat); box.append(order, bot); root.append(box); S.ui = { box, order, bot, cmd, stat };
   S.foes = S.B.enemies.map((a) => { const d = el('div', 'foe'); fx.append(d); return d; }); refresh();
 }
-function refresh(act) {
-  const S = scene, sts = (a) => Object.entries(a.st).map(([k, s]) => `<span style="color:${STATUS[k].color}">${STATUS[k].icon} ${STATUS[k].name}${k === 'shield' ? ` ${s.amount}` : ''}</span>`).join('');
-  S.ui.stat.innerHTML = ''; S.rows = S.B.heroes.map((a) => { const d = el('div', `hero ${a === act ? 'act' : ''} ${a.hp <= 0 ? 'ko' : ''}`, `<span>${a.name}</span><span>${bar(a.hp, a.s.hp, `hp ${a.hp < a.s.hp * 0.3 ? 'low' : ''}`)} ${Math.max(0, a.hp)}/${a.s.hp}</span><span>${bar(a.mp, a.s.mp, 'mp')} ${Math.round(a.mp)}/${a.s.mp}</span><div class="st">${sts(a)}</div>`); d.onclick = () => S.pick?.(a); S.ui.stat.append(d); return d; });
-  S.B.enemies.forEach((a, i) => { const d = S.foes[i]; d.hidden = a.hp <= 0; d.innerHTML = `<span class="nm">${esc(a.label)} <span class="dim">Lv${a.lvl}</span><br></span>${bar(a.hp, a.s.hp, 'foe')}<div>${Object.keys(a.st).map((k) => `<span style="color:${STATUS[k].color}">${STATUS[k].icon}</span>`).join(' ')}</div>`; });
+function refresh() {
+  const S = scene, act = S.win ? null : S.cur, sts = (a) => Object.entries(a.st).map(([k, s]) => `<span style="color:${STATUS[k].color}">${STATUS[k].icon} ${STATUS[k].name}${k === 'shield' ? ` ${s.amount}` : ''}</span>`).join('');
+  S.ui.stat.innerHTML = ''; S.rows = S.B.heroes.map((a) => { const d = S.modern ? heroCard(a, a === act, portrait(a.id, LOOKS[a.id])) : el('div', `hero ${a === act ? 'act' : ''} ${a.hp <= 0 ? 'ko' : ''}`, `<span>${a.name}</span><span>${bar(a.hp, a.s.hp, `hp ${a.hp < a.s.hp * 0.3 ? 'low' : ''}`)} ${Math.max(0, a.hp)}/${a.s.hp}</span><span>${bar(a.mp, a.s.mp, 'mp')} ${Math.round(a.mp)}/${a.s.mp}</span><div class="st">${sts(a)}</div>`); d.onclick = () => S.pick?.(a); S.ui.stat.append(d); return d; });
+  S.B.enemies.forEach((a, i) => { const d = S.foes[i]; d.hidden = a.hp <= 0; d.innerHTML = `<span class="nm">${esc(a.label)} <span class="dim">Lv${a.lvl}</span><br></span>${bar(a.hp, a.s.hp, 'foe')}<div class="fs">${S.modern ? statusIcons(a, 18) : Object.keys(a.st).map((k) => `<span style="color:${STATUS[k].color}">${STATUS[k].icon}</span>`).join(' ')}</div>`; });
 }
 function drawOrder(actor) {
   const S = scene, o = S.ui.order; o.innerHTML = ''; const seq = [actor, ...S.B.order(9).filter((a, i) => i || a !== actor)].slice(0, 8);
@@ -77,20 +83,20 @@ async function command(a) {
     if (v === 'Skills') {
       at = 1; let sk = 0;
       for (;;) {
-        const ids = skillsOf(a.member), id = await menu(ids.map((k) => { const s = SKILLS[k]; return { label: s.name, right: `${s.mp || 0}`, value: k, disabled: !B.usable(a, k), why: a.mp < s.mp ? 'Not enough MP' : 'Nobody needs that', desc: s.desc }; }), { title: `Skills <span class="dim">MP ${Math.round(a.mp)}</span>`, start: sk });
+        const ids = skillsOf(a.member).slice().sort(byPower), id = await menu(ids.map((k) => { const s = SKILLS[k]; const l = skillLook(k, a.id); return { html: `${icon(l.icon, 20)}<span>${s.name}${l.all ? ' <small class="all">ALL</small>' : ''}</span><em>${s.mp || 0}</em>`, value: k, disabled: !B.usable(a, k), why: a.mp < s.mp ? 'Not enough MP' : 'Nobody needs that', desc: s.desc }; }), { title: `Skills <span class="dim">MP ${Math.round(a.mp)}</span>`, start: sk, read: true });
         if (!id) break; sk = ids.indexOf(id); const t = await pick(a, SKILLS[id]); if (t) return done({ skill: id, target: t });
       }
     }
     if (v === 'Items') {
-      at = 3; const ids = Object.keys(g.items).filter((k) => !ITEMS[k].key && !ITEMS[k].tent);
-      const id = await menu(ids.map((k) => ({ label: ITEMS[k].name, right: `×${g.items[k]}`, value: k, desc: ITEMS[k].desc, disabled: ITEMS[k].revive && !B.heroes.some((h) => h.hp <= 0), why: 'Everyone is standing' })), { title: 'Items' });
+      at = 3; const ids = Object.keys(g.items).filter((k) => !ITEMS[k].key && !ITEMS[k].tent).sort(itemOrder);
+      const id = await menu(ids.map((k) => ({ html: `${itemIcon(k, 20)}<span>${ITEMS[k].name}</span><em>×${g.items[k]}</em>`, value: k, desc: ITEMS[k].desc, disabled: ITEMS[k].revive && !B.heroes.some((h) => h.hp <= 0), why: 'Everyone is standing' })), { title: 'Items', read: true });
       if (!id) continue; const it = ITEMS[id], t = it.skill ? B.enemies[0] : await pick(a, { target: it.revive ? 'ko' : 'ally', item: true }); if (t) return done({ item: id, target: t });
     }
   }
   function done(x) { C.innerHTML = ''; C.append(el('div', 'dim', '...')); return x; }
 }
 function autoButton() {
-  const S = scene; S.ui.autoBtn?.remove(); const b = el('button', 'win', 'Auto is on. Stop'); S.ui.autoBtn = b; b.style.cssText = 'position:absolute;right:12px;top:76px;cursor:pointer;pointer-events:auto;min-height:44px'; const off = () => { S.auto = false; ui.pop(h); b.remove(); }; b.onclick = off; S.ui.box.append(b);
+  const S = scene; S.ui.autoBtn?.remove(); const b = el('button', S.modern ? 'gobtn' : 'win', 'Auto is on. Stop'); S.ui.autoBtn = b; b.style.cssText = `position:absolute;${S.modern ? 'left:50%;bottom:110px;transform:translateX(-50%);z-index:3;font:inherit;font-size:22px;padding:8px 22px' : 'right:12px;top:76px'};cursor:pointer;pointer-events:auto;min-height:44px`; const off = () => { S.auto = false; ui.pop(h); b.remove(); }; b.onclick = off; (S.modern ? S.ui.bot : S.ui.box).append(b);
   const h = ui.push({ key(k) { if (k === 'back' || k === 'auto') off(); } }); const iv = setInterval(() => { if (!S.on || S.B.over || !S.auto) { ui.pop(h); b.remove(); clearInterval(iv); } }, 200);
 }
 /** Choose a target. Works with arrows, mouse and touch. */
@@ -156,6 +162,7 @@ async function effect(sk, a, targets) {
 
 // ---------------------------------------------------------------- drawing
 function layout() {
+  const want = innerHeight <= 520 && innerWidth > innerHeight ? 300 : 236; if (view.target !== want) fit(want); // sideways phones get a smaller picture, so everyone fits above the panel
   const S = scene, bot = S.ui.bot.getBoundingClientRect().top / view.css, port = view.w < 270, B = S.B;
   const ground = Math.min(bot - (port ? 24 : 12), view.h * 0.86), top = ground - Math.min(port ? 116 : 92, ground * 0.5); S.hor = Math.round(top - 8);
   for (const a of B.enemies) { const v = a.v, c = monster(a.t); v.w = c.width * (a.elite ? 1.4 : 1); v.h = c.height * (a.elite ? 1.4 : 1); const n = v.n, fx0 = n === 1 ? 0.27 : [0.17, 0.38, 0.13, 0.36][v.i] + (port ? 0.02 : 0); v.x = Math.round(Math.max(v.w / 2 + 2, view.w * fx0)); v.y = Math.round(n === 1 ? ground - (a.boss || a.elite ? 14 : 24) : n === 2 ? ground - 46 + v.i * 34 : (port ? [ground - 66, ground - 52, ground - 10, ground] : [ground - 52, ground - 42, ground - 6, ground])[v.i]); }
@@ -169,7 +176,7 @@ export function drawBattle() {
   for (const a of S.B.all().filter((q) => q.v.a > 0).sort((p, q) => p.v.y + p.v.dy - q.v.y - q.v.dy)) {
     const v = a.v, x = Math.round(v.x + v.dx), y = Math.round(v.y + v.dy); ctx.globalAlpha = 0.3 * v.a; ctx.fillStyle = '#100a1e'; ctx.beginPath(); ctx.ellipse(x, y, a.enemy ? v.w * 0.4 : 15, a.enemy ? 5 : 4, 0, 0, 7); ctx.fill(); ctx.globalAlpha = v.a; const br = Math.sin(S.t * 3 + v.ph);
     if (a.enemy) { const c = monster(a.t), fly = ['bee', 'hawk', 'bat', 'wisp', 'ghost', 'jelly', 'tome'].includes(a.t.art), lift = fly ? 8 + br * 3 : 0, h = v.h + (fly ? 0 : Math.round(br)); ctx.drawImage(v.hit > 0.55 ? lit(c) : c, Math.round(x - v.w / 2), Math.round(y - h - lift + 2), Math.round(v.w), h); if (a.st.slow) frostTint(c, x, y, v, h, lift); }
-    else { const down = a.hp <= 0, pose = down ? 'weak' : v.pose || (a.hp < a.s.hp * 0.25 ? 'weak' : Math.sin(S.t * 3.4 + v.ph) > 0 ? 'idle0' : 'idle1'), c = fighter(a.id, S.win && !down ? (Math.sin(S.t * 5 + v.ph) > -0.2 ? 'win' : 'idle0') : pose), d = v.hit > 0.55 ? lit(c) : c; if (down) { ctx.save(); ctx.translate(x + 26, y - 6); ctx.rotate(Math.PI / 2); ctx.drawImage(d, -FIGHTER_ANCHOR[0] + 6, -FIGHTER_ANCHOR[1] + 46); ctx.restore(); } else { if (a.st.shield || a.st.guard || a.st.oath) ring(x, y, a.st.oath ? '#ffd76a' : '#a8d8ff', S.t); ctx.drawImage(d, x - FIGHTER_ANCHOR[0], y - FIGHTER_ANCHOR[1]); } }
+    else { const down = a.hp <= 0, pose = down ? 'weak' : v.pose || (a.hp < a.s.hp * 0.25 ? 'weak' : Math.sin(S.t * 3.4 + v.ph) > 0 ? 'idle0' : 'idle1'), c = fighter(a.id, S.win && !down ? (Math.sin(S.t * 5 + v.ph) > -0.2 ? 'win' : 'idle0') : pose, a.member.gear), d = v.hit > 0.55 ? lit(c) : c; if (down) { ctx.save(); ctx.translate(x + 26, y - 6); ctx.rotate(Math.PI / 2); ctx.drawImage(d, -FIGHTER_ANCHOR[0] + 6, -FIGHTER_ANCHOR[1] + 46); ctx.restore(); } else { if (a.st.shield || a.st.guard || a.st.oath) ring(x, y, a.st.oath ? '#ffd76a' : '#a8d8ff', S.t); ctx.drawImage(d, x - FIGHTER_ANCHOR[0], y - FIGHTER_ANCHOR[1]); } }
     ctx.globalAlpha = 1; if (S.sel?.includes(a) && !a.enemy) arrow(x, y - 68 + Math.round(Math.sin(S.t * 8) * 2));
     if (a.enemy) { const d = S.foes[v.i]; d.style.left = `${v.x * view.css}px`; d.style.top = `${(v.y + 4) * view.css}px`; d.style.setProperty('--up', `${-(v.h + 16) * view.css}px`); }
   }
@@ -214,10 +221,10 @@ function backdrop(env, w, h, hor) {
 
 // ---------------------------------------------------------------- spoils
 async function victory(B, enemies) {
-  const S = scene; S.win = true; stopMusic(); sfx('win'); const r = B.rewards(), found = {};
+  const S = scene; S.win = true; for (const m of g.party) if (m.hp <= 0) m.hp = 1; breather(g.party); S.B.heroes.forEach((h) => { h.mp = h.member.mp; }); refresh(); stopMusic(); sfx('win'); const r = B.rewards(), found = {};
   g.gold += r.gold; for (const e of enemies) { g.kills[e.id] = (g.kills[e.id] || 0) + 1; const [it, ch] = e.t.drop || []; if (it && Math.random() < ch) found[it] = (found[it] || 0) + 1; for (const id of Object.keys(g.quests)) { const o = QUESTS[id].obj; if (g.quests[id] === 'active' && o.drop === e.id && (g.items[o.item] || 0) + (found[o.item] || 0) < o.n && Math.random() < 0.7) found[o.item] = (found[o.item] || 0) + 1; } }
   for (const [k, n] of Object.entries(found)) giveItem(k, n);
-  const ups = partyXp(r.xp), box = el('div', 'win spoils', `<h2>Victory!</h2><p>${r.xp} XP &nbsp; <span class="gold">${r.gold} gold</span></p>${Object.entries(found).map(([k, n]) => `<p>Found ${ITEMS[k].name}${n > 1 ? ` ×${n}` : ''}</p>`).join('')}${g.party.map((m) => `<div class="row"><b>${HEROES[m.id].name}</b><span>Lv${m.lvl}</span>${bar(m.xp, xpNeed(m.lvl), 'xp')}</div>`).join('')}${ups.map(({ m, ups: u }) => `<p class="good">${HEROES[m.id].name} is now level ${m.lvl}! +${u.length} talent point${u.length > 1 ? 's' : ''}.${u.flatMap((q) => q.skills).map((s) => `<br>Learned ${SKILLS[s].name}!`).join('')}</p>`).join('')}`);
+  const ups = partyXp(r.xp), box = el('div', 'win spoils', `<h2>Victory!</h2><p>${r.xp} XP &nbsp; <span class="gold">${r.gold} gold</span></p><p class="dim">Everyone catches their breath: +5% MP</p>${Object.entries(found).map(([k, n]) => `<p>Found ${ITEMS[k].name}${n > 1 ? ` ×${n}` : ''}</p>`).join('')}${g.party.map((m) => `<div class="row"><b>${HEROES[m.id].name}</b><span>Lv${m.lvl}</span>${bar(m.xp, xpNeed(m.lvl), 'xp')}</div>`).join('')}${ups.map(({ m, ups: u }) => `<p class="good">${HEROES[m.id].name} is now level ${m.lvl}! +${u.length} talent point${u.length > 1 ? 's' : ''}.${u.flatMap((q) => q.skills).map((s) => `<br>Learned ${SKILLS[s].name}!`).join('')}</p>`).join('')}`);
   if (ups.length) setTimeout(() => sfx('level'), 1500);
   await pause(350); root.append(box); await new Promise((res) => { const t = performance.now(), go = () => { if (performance.now() - t < 350) return; ui.pop(h); removeEventListener('pointerdown', go); res(); }, h = ui.push({ key(a, rep) { if (!rep && ['ok', 'back', 'hop'].includes(a)) go(); } }); addEventListener('pointerdown', go); }); box.remove(); S.win = false;
   for (const id of Object.keys(g.quests)) { const o = QUESTS[id].obj; if (g.quests[id] === 'active' && ((o.type === 'kill' && enemies.some((e) => e.id === o.enemy)) || (o.drop && found[o.item]))) { const [a, b] = questProgress(id, g); toast(`${QUESTS[id].name}: <b class="gold">${a}/${b}</b>${a >= b ? ' Done!' : ''}`); } }

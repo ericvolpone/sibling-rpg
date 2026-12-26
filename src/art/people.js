@@ -1,11 +1,15 @@
 /** People: field walkers (16x24), battle fighters (64x60) and portraits (56x56), all from one "look". */
 import { Pix, tone, flipped } from './pix.js';
+import { WEAPONS, OUTFITS } from './outfits.js';
 
 export const LOOKS = {
   eric: { skin: '#e6b08a', hair: '#3b2519', hairStyle: 'short', beard: 1, shades: true, top: '#2c2b36', bottom: '#3c5688', print: '#d8d4c8', pauldron: '#b98a4a', belt: '#6a4526', broad: 1 },
   shane: { skin: '#e8b892', hair: '#6a4a38', hairStyle: 'bald', stubble: true, glasses: true, top: '#2b3a6b', shirt: '#eceaf2', trim: '#e0b354', bottom: '#8a6b4c', coat: true, belt: '#2a2026' },
   melissa: { skin: '#eab892', hair: '#5a3522', hairStyle: 'long', top: '#8d2546', bottom: '#2a2433', skirt: true, floral: ['#e8697e', '#c79ae0', '#f3efe6'], necklace: '#f0c64a', topGlasses: true, bracelet: '#d8574a' },
 };
+/** A sibling's look with their armor on. */
+const worn = new Map();
+export function outfit(id, gear) { const a = gear?.armor; if (!a || !OUTFITS[a]) return LOOKS[id]; let L = worn.get(a); if (!L) worn.set(a, (L = { ...LOOKS[id], ...OUTFITS[a] })); return L; }
 const EYE = '#241a2c';
 
 // ---------------------------------------------------------------- field walkers
@@ -35,7 +39,8 @@ function walk(L, dir, f) {
   if (L.pauldron) { if (dir !== 'side') p.rect(bx - 1, ty, 2, 2, L.pauldron).rect(bx + bw - 1, ty, 2, 2, L.pauldron); else p.rect(6, ty, 4, 2, L.pauldron); }
   if (L.necklace && dir === 'down') p.set(7, ty, L.necklace).set(8, ty + 1, L.necklace);
   // arms
-  const sleeve = L.coat ? L.top : L.skirt || L.broad ? S : tone(L.top, -0.1), sw = f === 1 ? 1 : f === 2 ? -1 : 0;
+  if (L.cape && dir === 'up') p.rect(bx, ty + 1, bw, 9, L.cape).rect(bx + bw - 1, ty + 1, 1, 9, tone(L.cape, -0.25)); if (L.gem && dir === 'down') p.rect(7, ty + 3, 2, 2, L.gem); if (L.fur) p.rect(bx - 1, ty, bw + 2, 2, L.fur); if (L.tie && dir === 'down') p.rect(7, ty, 2, 6, L.tie);
+  const sleeve = L.sleeve ? L.sleeve : L.coat ? L.top : L.skirt || L.broad ? S : tone(L.top, -0.1), sw = f === 1 ? 1 : f === 2 ? -1 : 0;
   if (dir === 'side') { p.rect(7 + sw, ty + 2, 2, 5, tone(sleeve, -0.12)).rect(7 + sw, ty + 6, 2, 2, S); }
   else { p.rect(bx - 1, ty + 2, 1, 5 + (sw > 0 ? 1 : 0), sleeve).rect(bx + bw, ty + 2, 1, 5 + (sw < 0 ? 1 : 0), tone(sleeve, -0.15)); p.set(bx - 1, ty + 7, S).set(bx + bw, ty + 7, sd); }
   // head
@@ -70,27 +75,28 @@ function hairField(p, L, dir) {
 
 // ---------------------------------------------------------------- battle fighters (face left)
 const fighters = new Map();
-export function fighter(id, pose) {
-  const k = id + pose; let c = fighters.get(k); if (!c) fighters.set(k, (c = fight(id, pose).outline().canvas())); return c;
+export function fighter(id, pose, gear) {
+  const k = `${id}${pose}${gear?.weapon}${gear?.armor}`; let c = fighters.get(k); if (!c) fighters.set(k, (c = fight(id, pose, gear).outline().canvas())); return c;
 }
 const POSE = { // body lean, bob, weapon hand, off hand
   idle0: [0, 0, 17, 36, 41, 36], idle1: [0, 1, 17, 37, 41, 37], ready: [-1, 0, 15, 32, 40, 34],
   wind: [3, 0, 40, 20, 38, 34], attack: [-5, 1, 7, 33, 36, 36], cast: [-1, -1, 12, 18, 40, 24],
   hurt: [5, 2, 24, 38, 42, 30], win: [0, -1, 17, 9, 41, 36], weak: [2, 6, 18, 44, 40, 45],
 };
-function fight(id, pose) {
-  const L = LOOKS[id], p = new Pix(88, 76).at(16, 14), [lean, bob, hx, hy, ox, oy] = POSE[pose] || POSE.idle0;
+function fight(id, pose, gear) {
+  const L = outfit(id, gear), W = WEAPONS[gear?.weapon] || WEAPONS[{ eric: 'sword1', shane: 'wand3', melissa: 'bow1' }[id]], p = new Pix(88, 76).at(16, 14), [lean, bob, hx, hy, ox, oy] = POSE[pose] || POSE.idle0;
   const S = L.skin, b = L.broad || 0, sit = pose === 'weak' ? 4 : 0;
   const bx = 29 + lean, by = 28 + bob; // chest center
-  const sleeve = L.coat ? L.top : S;
+  const sleeve = L.sleeve || (L.coat ? L.top : S);
   const shL = [bx - 6 - b, by - 4], shR = [bx + 6 + b, by - 4];
-  // behind: hair, coat tails, quiver
+  // behind: cape, hair, coat tails, quiver
+  if (L.cape) { const sw = pose === 'attack' ? 7 : pose === 'wind' ? -2 : 0; p.poly([[bx - 5, by - 7], [bx + 8, by - 8], [bx + 15 + sw, by + 8], [bx + 17 + sw, 54], [bx + 6, 56], [bx - 4, 52]], tone(L.cape, -0.1)).line(bx + 12 + sw / 2, by + 2, bx + 13 + sw, 53, tone(L.cape, -0.35)); }
   if (id === 'melissa') { p.poly([[bx - 2, by - 20], [bx + 9, by - 18], [bx + 13, by - 6], [bx + 12 + (pose === 'attack' ? 4 : 0), by + 5], [bx + 5, by + 3], [bx, by - 8]], L.hair); p.limb(bx + 9, by - 9, bx + 5, by + 8, '#7a4a2a', 4); for (const d of [0, 2, 4]) p.line(bx + 8 + d, by - 11, bx + 9 + d, by - 15, ['#e8e2d0', '#d8574a', '#e8e2d0'][d / 2], 1); }
   if (L.coat) p.poly([[bx - 6, by + 6], [bx + 8, by + 4], [bx + 12 - lean, 52], [bx + 3, 54], [bx - 8, 52]], tone(L.top, -0.12));
   // legs
   const foot = 57, hipY = by + 13;
   const leg = (x0, x1, c) => { p.limb(x0, hipY, x1, foot - 3, c, 5); p.rect(x1 - 5, foot - 2, 7, 3, '#4a3024').rect(x1 - 5, foot - 2, 6, 1, '#6d4a34'); };
-  if (L.skirt) { leg(bx + 3, 33, tone(S, -0.12)); leg(bx - 3, 25, S); p.rect(21, foot - 7, 5, 5, '#5a3826').rect(30, foot - 7, 5, 5, '#4a2e20'); p.poly([[bx - 6, by + 7], [bx + 6, by + 7], [bx + 11, by + 21], [bx - 11, by + 21]], L.bottom); for (let k = 0; k < 15; k++) { const fx = bx - 8 + ((k * 7) % 17), fy = by + 9 + ((k * 5) % 11); if (p.get(fx, fy)) { p.set(fx, fy, L.floral[k % 3]).set(fx + 1, fy, L.floral[k % 3]); if (k % 2) p.set(fx, fy + 1, tone(L.floral[k % 3], -0.2)); } } }
+  if (L.skirt) { leg(bx + 3, 33, tone(S, -0.12)); leg(bx - 3, 25, S); p.rect(21, foot - 7, 5, 5, '#5a3826').rect(30, foot - 7, 5, 5, '#4a2e20'); const hem = L.gown ? 27 : 21, hw = L.gown ? 13 : 11; p.poly([[bx - 6, by + 7], [bx + 6, by + 7], [bx + hw, by + hem], [bx - hw, by + hem]], L.bottom); if (L.trimHem) p.line(bx - hw + 1, by + hem - 1, bx + hw - 1, by + hem - 1, L.trimHem, 2); for (let k = 0; k < (L.gown ? 20 : 15); k++) { const fx = bx - 8 + ((k * 7) % 17), fy = by + 9 + ((k * 5) % (hem - 10)); if (p.get(fx, fy)) { p.set(fx, fy, L.floral[k % 3]).set(fx + 1, fy, L.floral[k % 3]); if (k % 2) p.set(fx, fy + 1, tone(L.floral[k % 3], -0.2)); } } }
   else { leg(bx + 4, 35 + sit, tone(L.bottom, -0.18)); leg(bx - 4, 23 - (pose === 'attack' ? 4 : 0), L.bottom); }
   // off arm behind torso (shield for Eric)
   p.limb(shR[0], shR[1] + 1, ox - 3 + lean, oy, tone(sleeve, -0.15), 4 + b); p.ell(ox - 3 + lean, oy + 1, 2, 2, S);
@@ -100,6 +106,16 @@ function fight(id, pose) {
   if (L.belt) p.rect(bx - 7, by + 8, 14, 2, L.belt).rect(bx - 4, by + 8, 3, 2, '#e6c65a');
   if (L.print) { for (const [y, w] of [[-3, 7], [0, 8], [3, 7]]) for (let x = 0; x < w; x++) if ((x + y) % 4) p.rect(bx - 5 + x, by + y - 1, 1, 2, x % 3 ? L.print : tone(L.print, -0.2)); }
   if (L.coat) { p.poly([[bx - 4, by - 7], [bx + 2, by - 7], [bx - 1, by + 8], [bx - 3, by + 8]], L.shirt); p.line(bx - 5, by - 7, bx - 4, by + 9, L.trim, 1).line(bx + 3, by - 7, bx, by + 9, L.trim, 1).rect(bx - 2, by - 5, 1, 9, '#3f6fb0').rect(bx + 4, by - 2, 2, 1, L.trim); p.poly([[bx - 7, by + 8], [bx - 3, by + 8], [bx - 6, 51], [bx - 11, 50]], L.top).line(bx - 3, by + 9, bx - 6, 50, L.trim); }
+  if (L.studs) for (const [x, y] of [[-5, -4], [-1, -4], [3, -4], [-4, 0], [0, 0], [4, 0], [-5, 4], [-1, 4], [3, 4]]) p.rect(bx + x, by + y, 2, 1, L.studs).set(bx + x, by + y + 1, tone(L.studs, -0.4));
+  if (L.mail) for (let y = -6; y < 8; y++) for (let x = -8; x < 9; x++) if ((x + (y & 1) * 2) % 4 === 0 && p.get(bx + x, by + y)) p.set(bx + x, by + y, L.mail);
+  if (L.plate) { p.poly([[bx - 7, by - 6], [bx, by - 4], [bx - 1, by + 4], [bx - 6, by + 2]], L.plate).poly([[bx + 1, by - 4], [bx + 7, by - 6], [bx + 6, by + 2], [bx, by + 4]], tone(L.plate, -0.15)).rect(bx - 6, by + 5, 12, 1, tone(L.plate, 0.3)); }
+  if (L.sash) p.line(bx - 6, by - 6, bx + 5, by + 7, L.sash, 3).line(bx - 5, by - 5, bx + 4, by + 6, '#d8b84a', 1);
+  if (L.gem) p.ell(bx - 1, by - 1, 2.6, 3, L.gem).set(bx - 2, by - 2, '#fff6c8').line(bx - 6, by + 3, bx - 3, by + 1, L.gem).line(bx + 4, by + 3, bx + 1, by + 1, L.gem);
+  if (L.vest) p.poly([[bx - 4, by - 7], [bx + 2, by - 7], [bx - 1, by - 1]], L.vest);
+  if (L.tie) p.poly([[bx - 5, by - 8], [bx - 1, by - 6], [bx - 4, by - 4]], '#ffffff', true).poly([[bx + 3, by - 8], [bx - 1, by - 6], [bx + 2, by - 4]], '#e3e1ee', true).rect(bx - 2, by - 6, 2, L.vest ? 5 : 11, L.tie);
+  if (L.buttons) p.set(bx - 1, by + 1, L.buttons).set(bx - 1, by + 4, L.buttons).set(bx - 1, by + 7, L.buttons).line(bx + 1, by + 3, bx + 5, by + 2, L.buttons);
+  if (L.runes) for (const [x, y] of [[-6, -2], [-6, 3], [5, 0], [5, 5], [-7, 12], [-8, 17]]) p.rect(bx + x, by + y, 1, 3, L.runes).set(bx + x + 1, by + y + 1, L.runes);
+  if (L.leaves) for (const [x, y] of [[-6, -6], [-2, -5], [3, -6], [6, -5], [-5, 6], [0, 7], [4, 6]]) p.rect(bx + x, by + y, 2, 2, L.leaves).set(bx + x + 1, by + y + 1, tone(L.leaves, -0.3));
   if (L.necklace) p.line(bx - 4, by - 7, bx - 1, by - 2, L.necklace).line(bx + 3, by - 7, bx - 1, by - 2, L.necklace).rect(bx - 2, by - 2, 2, 2, '#3fae9a');
   if (id === 'melissa') p.rect(bx - 5, by - 8, 3, 2, S).rect(bx + 1, by - 8, 4, 2, S);
   // head
@@ -108,29 +124,34 @@ function fight(id, pose) {
   head(p, L, cx, cy, pose === 'hurt' || pose === 'weak', pose === 'win');
   // front arm + weapon
   const wx = hx + lean, wy = hy;
-  if (id === 'eric') { shield(p, ox - 1 + lean, oy + 1); weapon(p, id, pose, wx, wy); }
-  else weapon(p, id, pose, wx, wy);
+  if (id === 'eric') { shield(p, ox - 1 + lean, oy + 1, L.shield); weapon(p, id, pose, wx, wy, W); }
+  else weapon(p, id, pose, wx, wy, W);
   p.limb(shL[0], shL[1] + 1, wx, wy, sleeve, 4 + b); p.ell(wx, wy, 2.2, 2.2, S);
   if (L.coat) p.limb(shL[0] + (wx - shL[0]) * 0.72, shL[1] + 1 + (wy - shL[1]) * 0.72, shL[0] + (wx - shL[0]) * 0.8, shL[1] + 1 + (wy - shL[1]) * 0.8, L.trim, 4);
   if (L.pauldron) p.ell(shL[0], shL[1], 5, 4, L.pauldron).ell(shR[0], shR[1], 4, 3.4, tone(L.pauldron, -0.15)).set(shL[0] - 1, shL[1] - 1, '#fff2c0');
+  if (L.collar) p.ell(bx, by - 7, 8, 2.6, L.collar); if (L.fur) for (let k = -8; k < 9; k += 2) p.ell(bx + k, by - 6 + (k % 4 ? 1 : 0), 2, 2.2, L.fur);
   if (L.bracelet) p.rect(Math.round(wx) - 1, Math.round(wy) - 2, 3, 1, L.bracelet);
   return p.at(0, 0);
 }
 export const FIGHTER_ANCHOR = [45, 74]; // feet
-function shield(p, x, y) { p.ell(x + 3, y, 7, 9, '#a8763e').ell(x + 3, y, 5, 7, '#3c5688').rect(x + 2, y - 6, 2, 12, '#e6c65a').rect(x - 2, y - 1, 10, 2, '#e6c65a').ell(x + 3, y, 1.6, 1.6, '#fff2c0', true); }
-function weapon(p, id, pose, x, y) {
+function shield(p, x, y, [rim, face, mark] = ['#a8763e', '#3c5688', '#e6c65a']) { p.ell(x + 3, y, 7, 9, rim).ell(x + 3, y, 5, 7, face).rect(x + 2, y - 6, 2, 12, mark).rect(x - 2, y - 1, 10, 2, mark).ell(x + 3, y, 1.6, 1.6, tone(mark, 0.5), true); }
+function weapon(p, id, pose, x, y, W) {
   if (id === 'eric') {
-    const a = { idle0: [-6, -15], idle1: [-6, -15], ready: [-9, -14], wind: [10, -15], attack: [-7, 3], cast: [-3, -17], hurt: [-12, 8], win: [-2, -9], weak: [-9, 12] }[pose] || [-6, -15];
-    const k = pose === 'attack' ? 1 : 1; const ex = x + a[0] * k, ey = y + a[1] * k, n = Math.hypot(...a), px = -a[1] / n, py = a[0] / n;
-    p.line(x, y, ex, ey, '#8f9bb0', 4).line(x + px * 0.6, y + py * 0.6, ex + px * 0.6, ey + py * 0.6, '#e8eef8', 2).set(ex, ey, '#ffffff'); const gx = x + (a[0] / n) * 3, gy = y + (a[1] / n) * 3; p.line(gx - px * 4, gy - py * 4, gx + px * 4, gy + py * 4, '#d8a53a', 2);
+    const a = ({ idle0: [-6, -15], idle1: [-6, -15], ready: [-9, -14], wind: [10, -15], attack: [-9, 4], cast: [-3, -17], hurt: [-12, 8], win: [-2, -11], weak: [-9, 12] }[pose] || [-6, -15]).map((v) => v * W.len);
+    const ex = x + a[0], ey = y + a[1], n = Math.hypot(...a), px = -a[1] / n, py = a[0] / n, t = W.wide ? 5 : 4, bend = W.curve ? 3 : 0, mx = (x + ex) / 2 + px * bend, my = (y + ey) / 2 + py * bend;
+    if (W.glow) p.line(x + a[0] * 0.3, y + a[1] * 0.3, ex, ey, W.glow, t + 2);
+    p.line(x, y, mx, my, W.blade, t).line(mx, my, ex, ey, W.blade, t).line(x + px * 0.6, y + py * 0.6, mx + px * 0.6, my + py * 0.6, W.edge, W.wide ? 3 : 2).line(mx + px * 0.6, my + py * 0.6, ex, ey, W.edge, 2).set(ex, ey, '#ffffff');
+    const gx = x + (a[0] / n) * 3, gy = y + (a[1] / n) * 3, gw = W.wide ? 5 : 4; p.line(gx - px * gw, gy - py * gw, gx + px * gw, gy + py * gw, W.guard, 2);
   } else if (id === 'shane') {
-    const a = { attack: [-7, -3], cast: [-5, -10], wind: [6, -9], win: [-3, -8], hurt: [-6, 6], weak: [-8, 4] }[pose] || [-6, -8];
-    p.line(x, y, x + a[0], y + a[1], '#5b3a22', 2).set(x + a[0] * 0.4, y + a[1] * 0.4, '#e0b354'); const hot = pose === 'cast' || pose === 'attack'; p.ell(x + a[0], y + a[1], hot ? 3.4 : 2, hot ? 3.4 : 2, '#6fe0ff').set(x + a[0], y + a[1], '#ffffff').set(x + a[0] - 1, y + a[1] - 1, '#ffffff');
+    const a = ({ attack: [-7, -3], cast: [-5, -10], wind: [6, -9], win: [-3, -8], hurt: [-6, 6], weak: [-8, 4] }[pose] || [-6, -8]).map((v) => v * W.len), ex = x + a[0], ey = y + a[1];
+    p.line(x, y, ex, ey, W.stick, 2).set(x + a[0] * 0.4, y + a[1] * 0.4, W.band).set(x + a[0] * 0.4 + 1, y + a[1] * 0.4, W.band); const hot = pose === 'cast' || pose === 'attack', r = W.r + (hot ? 1.3 : 0);
+    if (W.claw) p.ell(ex, ey, r + 1.2, r + 1.2, W.claw); p.ell(ex, ey, r, r, W.gem).set(ex, ey, '#ffffff').set(ex - 1, ey - 1, '#ffffff'); if (W.sparks) for (const [i, j] of [[-5, -2], [3, -5], [4, 3]]) p.set(ex + i, ey + j, W.sparks);
   } else {
-    const draw = pose === 'attack' || pose === 'wind' || pose === 'ready' ? 1 : 0, h = 15; if (pose === 'wind') { x = 14; y = 28; }
-    for (let t = -h; t <= h; t++) { const bend = (t * t) / (h * h); p.set(x - 5 + bend * 7, y + t, t % 5 ? '#a86a34' : '#d8a05a').set(x - 4 + bend * 7, y + t, '#7a4520'); }
-    const sx = x + 2 + draw * 8; p.line(x + 2, y - h, sx, y, '#efe6d0').line(sx, y, x + 2, y + h, '#efe6d0');
-    if (pose === 'wind' || pose === 'ready') p.line(x - 9, y, sx, y, '#e8e2d0').rect(x - 11, y - 1, 3, 3, '#c8d4e0').rect(sx - 2, y - 1, 3, 1, '#d8574a');
+    const draw = pose === 'attack' || pose === 'wind' || pose === 'ready' ? 1 : 0, h = W.h; if (pose === 'wind') { x = 14; y = 28; }
+    for (let t = -h; t <= h; t++) { const bend = (t * t) / (h * h); if (W.glow) p.set(x - 6 + bend * 7, y + t, W.glow); p.set(x - 5 + bend * 7, y + t, t % 5 ? W.wood : W.lite).set(x - 4 + bend * 7, y + t, W.dark); if (W.thorns && t % 6 === 3) p.set(x - 6 + bend * 7, y + t, W.thorns).set(x - 7 + bend * 7, y + t, W.thorns); }
+    if (W.feather) for (const s of [-1, 1]) p.line(x + 2, y + s * h, x + 5, y + s * (h - 5), W.feather, 2); if (W.gem) p.rect(x - 6, y - 3, 3, 2, W.gem).rect(x - 6, y + 2, 3, 2, W.gem);
+    const sx = x + 2 + draw * 8; p.line(x + 2, y - h, sx, y, W.string).line(sx, y, x + 2, y + h, W.string);
+    if (pose === 'wind' || pose === 'ready') p.line(x - 9, y, sx, y, '#e8e2d0').rect(x - 11, y - 1, 3, 3, W.gem || '#c8d4e0').rect(sx - 2, y - 1, 3, 1, '#d8574a');
   }
 }
 function head(p, L, cx, cy, shut, happy) {
