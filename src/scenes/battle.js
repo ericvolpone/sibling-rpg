@@ -44,7 +44,7 @@ export async function battle(enemies, env, { boss = false } = {}) {
   S.sel = null; S.ui.cmd.innerHTML = ''; S.ui.autoBtn?.remove(); let out = B.fled ? 'fled' : B.over; B.commit();
   if (out === 'win') await victory(B, enemies); else if (out === 'lose') { stopMusic(); await say('The party has fallen...', 1900); } else await pause(300);
   if (out !== 'lose') for (const m of g.party) if (m.hp <= 0) m.hp = 1; clampVitals(g.party);
-  await fade(true); S.on = false; fit(236); document.body.classList.remove('modern'); S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
+  await fade(true); S.on = false; S.size = null; fit(236, 99); document.body.classList.remove('modern'); S.ui.box.remove(); fx.innerHTML = ''; document.body.classList.remove('modal'); if (out !== 'lose') setTimeout(() => fade(false), 30);
   return out;
 }
 async function modern(a) { const x = await modernTurn(scene, a); if (!x.auto) return x; scene.auto = true; autoButton(); return scene.B.autoAction(a); }
@@ -162,9 +162,13 @@ async function effect(sk, a, targets) {
 
 // ---------------------------------------------------------------- drawing
 function layout() {
-  const want = innerHeight <= 520 && innerWidth > innerHeight ? 300 : 236; if (view.target !== want) fit(want); // sideways phones get a smaller picture, so everyone fits above the panel
-  const S = scene, bot = S.ui.bot.getBoundingClientRect().top / view.css, port = view.w < 270, B = S.B;
-  const ground = Math.min(bot - (port ? 24 : 12), view.h * 0.86), top = ground - Math.min(port ? 116 : 92, ground * 0.5); S.hor = Math.round(top - 8);
+  const S = scene, B = S.B, port = innerWidth < innerHeight * 0.95, size = `${innerWidth}x${innerHeight}`, LABEL = 36; // LABEL: page pixels under the front row for names and health bars
+  if (S.size !== size) { S.size = size; fit(236, 99); }
+  // zoom out until everyone, up to the tallest boss, stands between the turn order and the panel
+  const barY = S.ui.bot.getBoundingClientRect().top, sky = port || innerHeight > 520 ? Math.max(48, S.ui.order.getBoundingClientRect().bottom) : 4;
+  const tall = Math.max((B.heroes.length - 1) * (76 / B.heroes.length) + 62, ...B.enemies.map((a) => monster(a.t).height * (a.elite ? 1.4 : 1) + (B.enemies.length === 1 ? 24 : B.enemies.length === 2 ? 46 : port ? 66 : 52)));
+  const zoom = Math.max(0.75, Math.floor((barY - sky - LABEL) * (devicePixelRatio || 1) / tall * 4) / 4); if (zoom < view.zoom) fit(236, zoom);
+  const ground = Math.min((barY - LABEL) / view.css, view.h * 0.86), top = ground - Math.min(port ? 116 : 92, ground * 0.5); S.hor = Math.round(top - 8);
   for (const a of B.enemies) { const v = a.v, c = monster(a.t); v.w = c.width * (a.elite ? 1.4 : 1); v.h = c.height * (a.elite ? 1.4 : 1); const n = v.n, fx0 = n === 1 ? 0.27 : [0.17, 0.38, 0.13, 0.36][v.i] + (port ? 0.02 : 0); v.x = Math.round(Math.max(v.w / 2 + 2, view.w * fx0)); v.y = Math.round(n === 1 ? ground - (a.boss || a.elite ? 14 : 24) : n === 2 ? ground - 46 + v.i * 34 : (port ? [ground - 66, ground - 52, ground - 10, ground] : [ground - 52, ground - 42, ground - 6, ground])[v.i]); }
   for (const a of B.heroes) { const v = a.v, n = v.n; v.x = Math.round(view.w * (port ? 0.8 : 0.72) + (v.i - (n - 1) / 2) * (port ? 13 : 30)); v.y = Math.round(ground - (n === 1 ? 22 : (n - 1 - v.i) * (76 / n) + 4)); }
 }
