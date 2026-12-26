@@ -3,8 +3,8 @@ import * as state from './core/state.js';
 import { field } from './scenes/field.js';
 import { scene } from './scenes/battle.js';
 import { ui, fade } from './ui/ui.js';
-import { newMember, heal, learn, canLearn } from './core/party.js';
-import { HEROES } from './data/heroes.js';
+import { newMember, heal, learn, canLearn, followBuild } from './core/party.js';
+import { WEBS, BUILDS } from './data/webs.js';
 import { makeEnemy, rollGroup } from './core/battle.js';
 import { GEAR } from './data/items.js';
 import { ENCOUNTERS } from './data/enemies.js';
@@ -25,8 +25,8 @@ window.dev = {
 /** An autoplayer that walks the real maps with the real movement rules. await dev.play() runs the current hero's home quest and recruits the others. */
 const FL = new Set(['place', 'stairs', 'door']);
 Object.assign(window.dev, {
-  /** Spend everyone's talent points at random. */
-  talents() { for (const m of state.g.party) for (let i = 0; m.tp > 0 && i < 300; i++) { const b = i % 3, n = HEROES[m.id].tree[b].nodes[Math.floor(Math.random() * 5)]; if (canLearn(m, b, n)) learn(m, b, n); } heal(state.g.party); field.sync(); },
+  /** Follow build number n for everyone, then spend what's left at random. */
+  talents(n = 0) { for (const m of state.g.party) { followBuild(m, BUILDS[m.id][n % 4].name); while (m.tp > 0) { const o = Object.keys(WEBS[m.id].nodes).filter((k) => canLearn(m, k)); learn(m, o[Math.floor(Math.random() * o.length)]); } } heal(state.g.party); field.sync(); },
   log: [], bot(on = true) { clearInterval(this.iv); if (on) this.iv = setInterval(() => { if (scene.on && !scene.B.over) scene.auto = true; if (ui.busy) key('Enter', 20); }, 170); },
   /** Shortest path, going around the high-level zones when there is a way around. */
   route(tx, ty, beside, safe = field.map.id === 'world') {

@@ -5,7 +5,8 @@ import { town, TOWNS } from '../src/world/town.js';
 import { flood, idx, inside, canHop, DIRS, T, O, standable } from '../src/world/tiles.js';
 import { QUESTS } from '../src/data/quests.js';
 import { SKILLS, STATUS } from '../src/data/skills.js';
-import { HEROES } from '../src/data/heroes.js';
+import { LOADOUT } from '../src/data/heroes.js';
+import { WEBS, BUILDS } from '../src/data/webs.js';
 import { ENEMIES, ENCOUNTERS } from '../src/data/enemies.js';
 import { ITEMS, GEAR } from '../src/data/items.js';
 
@@ -54,7 +55,11 @@ for (const id of Object.keys(TOWNS)) {
 // data cross references
 const sk = (id, w) => check(SKILLS[id], `unknown skill ${id} in ${w}`);
 const loot = (l, w) => { if (l[0].startsWith('g:')) l.forEach((g) => check(GEAR[g.slice(2)], `unknown gear ${g} in ${w}`)); else check(l[0] === 'gold' || ITEMS[l[0]], `unknown item ${l[0]} in ${w}`); };
-for (const [id, h] of Object.entries(HEROES)) { h.learns.forEach(([, s]) => sk(s, id)); h.tree.forEach((b) => b.nodes.forEach((n) => n.skill && sk(n.skill, id))); h.tree.forEach((b) => { let sum = 0; b.nodes.forEach((n) => { check(sum >= n.req, `${id} ${n.name} can never unlock`); sum += n.max; }); }); }
+for (const [id, w] of Object.entries(WEBS)) {
+  for (const n of Object.values(w.nodes)) { if (n.skill) sk(n.skill, id); else check(n.name && n.desc && Object.keys(n.mods).length, `${id} ${n.id} is blank`); n.links.forEach((l) => check(w.nodes[l], `${id} ${n.id} links to ${l}`)); }
+  for (const b of BUILDS[id]) { const own = new Set(['s']); for (const k of b.route) { check(w.nodes[k] && !own.has(k) && w.nodes[k].links.some((l) => own.has(l)), `${b.name} can't reach ${k}`); own.add(k); } check(b.load.length <= LOADOUT && b.load.every((k) => [...own].some((n) => w.nodes[n]?.skill === k)), `${b.name} equips a skill it never learns`); }
+}
+for (const [id, s] of Object.entries(STATUS)) if (s.field) sk(s.field, id);
 for (const [id, e] of Object.entries(ENEMIES)) { e.skills.forEach(([s]) => sk(s, id)); if (e.drop) check(ITEMS[e.drop[0]], `${id} drop`); }
 for (const s of Object.values(SKILLS)) for (const x of [...(s.status || []), ...(s.self || [])]) check(STATUS[x.id], `unknown status ${x.id}`);
 for (const [z, l] of Object.entries(ENCOUNTERS)) l.forEach((e) => check(ENEMIES[e], `${z} ${e}`));

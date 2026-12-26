@@ -1,5 +1,5 @@
 /** The save game. `g` is everything that persists; the rest of the code reads and writes it directly. */
-import { newMember, heal, gainXp, statsOf } from './party.js';
+import { newMember, heal, gainXp, statsOf, clampVitals, upgrade } from './party.js';
 import { HEROES, xpNeed } from '../data/heroes.js';
 import { GEAR, ITEMS } from '../data/items.js';
 import { audio } from './audio.js';
@@ -17,7 +17,11 @@ export function newGame(hero, slot) {
   heal(g.party); return g;
 }
 export const slots = () => [0, 1, 2].map((i) => read(`slot${i}`));
-export function load(i) { g = read(`slot${i}`); return g; }
+export function load(i) {
+  g = read(`slot${i}`); if (!g) return g;
+  if (g.party.map(upgrade).some(Boolean)) { clampVitals(g.party); g.flags.newTalents = 1; }
+  return g;
+}
 export function save() { g.at = Date.now(); return write(`slot${g.slot}`, g); }
 export function erase(i) { try { localStorage.removeItem(`${KEY}slot${i}`); } catch { /* storage blocked */ } }
 

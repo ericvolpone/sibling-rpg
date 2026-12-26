@@ -2,7 +2,6 @@
 import { g, giveItem, takeItem, questXp, partyXp, recruit, has } from '../core/state.js';
 import { QUESTS, questText, questReady } from '../data/quests.js';
 import { GEAR, ITEMS } from '../data/items.js';
-import { SKILLS } from '../data/skills.js';
 import { HEROES } from '../data/heroes.js';
 import { say, ask, toast, banner } from '../ui/ui.js';
 import { sfx } from '../core/audio.js';
@@ -46,5 +45,5 @@ async function finish(id) {
 }
 
 export function announce(res) {
-  for (const { m, ups } of res) { const l = ups[ups.length - 1], sk = ups.flatMap((u) => u.skills); sfx('level'); toast(`${HEROES[m.id].name} reached <b class="gold">level ${l.lvl}</b>!${sk.length ? ` Learned ${sk.map((s) => SKILLS[s].name).join(', ')}!` : ''}`); }
+  for (const { m, ups } of res) { const l = ups[ups.length - 1]; sfx('level'); toast(`${HEROES[m.id].name} reached <b class="gold">level ${l.lvl}</b>! +${ups.length} talent point${ups.length > 1 ? 's' : ''}.`); }
 }

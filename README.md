@@ -19,6 +19,10 @@ Pick Eric (melee and tank), Shane (wand and offensive magic) or Melissa (bow and
 
 Phones and tablets get an on-screen stick and buttons. The game saves by itself, in the browser you play in.
 
+## Talents and builds
+
+Each sibling has a web of over 50 talents in three regions. Points come from levels and standing stones. All abilities are learned in the web, and each sibling brings up to six into battle. There are four ready-made builds per sibling to follow, and resetting is free.
+
 On touch, tap something once to read about it and tap it again to use it. The whole interface comes in two styles, Modern (dark panels, every skill on one screen) and Retro (classic blue windows); switch in Settings.
 
 ## Working on it
@@ -32,7 +36,7 @@ npm run build
 
 Pushing to `main` deploys to GitHub Pages.
 
-- `src/data/` heroes, talents, skills, enemies, items, quests: most tweaks happen here
+- `src/data/` heroes, talent webs and builds (`webs.js`), skills, enemies, items, quests: most tweaks happen here
 - `src/world/` the overworld, towns and dungeons
 - `src/core/` combat, party and save logic
 - `src/art/` all the pixel art, drawn in code

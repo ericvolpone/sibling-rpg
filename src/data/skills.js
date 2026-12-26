@@ -1,51 +1,94 @@
 /**
  * Every ability in the game.
- * target: enemy | enemies | ally | allies | self | ko
+ * target: enemy | enemies | random | ally | allies | self | ko
  * kind:   phys (STR vs DEF) | shot (DEX-ish: STR vs DEF, bow) | mag (MAG vs RES) | heal | buff
- * status: applied to each target; self: applied to the user
+ * status: applied to each target; self: applied to the user. stacks: how many to add of a stacking status
+ * target random: `hits` strikes at random foes. bounce: leaps from foe to foe. charge: Charge built.
+ * A self status with a `field` in STATUS lingers: its t_ skill goes off on each of the user's turns.
+ * ai: when Auto should use a skill that isn't plain damage or healing
  */
 export const SKILLS = {
   attack: { name: 'Attack', kind: 'phys', target: 'enemy', power: 1, mp: 0, fx: 'slash', desc: 'A basic weapon attack.' },
   defend: { name: 'Defend', kind: 'buff', target: 'self', mp: 0, fx: 'guard', self: [{ id: 'guard', turns: 1 }], delay: 0.7, desc: 'Halve damage until your next turn, and act sooner.' },
 
+  shoot: { name: 'Attack', kind: 'shot', target: 'enemy', power: 1, mp: 0, fx: 'arrow', desc: 'A basic arrow.' },
+
+  wand: { name: 'Attack', kind: 'mag', target: 'enemy', power: 0.8, mp: 0, element: 'arcane', fx: 'arcane', desc: 'A basic zap from the wand.' },
+
   // Eric
   bash: { name: 'Shield Bash', kind: 'phys', target: 'enemy', power: 1.25, mp: 4, fx: 'bash', status: [{ id: 'stun', chance: 0.4, turns: 1 }], desc: 'Slam a foe. 40% chance to stun.' },
-  taunt: { name: 'Taunt', kind: 'buff', target: 'self', mp: 3, fx: 'shout', self: [{ id: 'taunt', turns: 3 }, { id: 'defUp', turns: 3 }], delay: 0.6, desc: 'Foes must target Eric for 3 turns. Raises his defenses. Quick.' },
-  oath: { name: "Guardian's Oath", kind: 'buff', target: 'self', mp: 6, fx: 'guard', self: [{ id: 'oath', turns: 4 }], delay: 0.6, desc: 'For 4 turns, Eric soaks half of all damage dealt to his allies. Quick.' },
-  ironwall: { name: 'Iron Wall', kind: 'buff', target: 'allies', mp: 12, fx: 'guard', status: [{ id: 'shield', turns: 3, scale: 'def', amount: 1.1 }], desc: 'Shield the whole party. Scales with DEF.' },
-  payback: { name: 'Payback', kind: 'phys', target: 'enemy', power: 1.4, mp: 9, fx: 'slash', special: 'payback', desc: 'Hits up to twice as hard the more HP Eric is missing.' },
-  cleave: { name: 'Cleave', kind: 'phys', target: 'enemies', power: 0.85, mp: 7, fx: 'cleave', desc: 'One wide swing through every foe.' },
-  haymaker: { name: 'Good Old Haymaker', kind: 'phys', target: 'enemy', power: 2.3, mp: 11, fx: 'bash', delay: 1.3, status: [{ id: 'defDown', chance: 1, turns: 3 }], desc: 'A huge, slow hit that breaks defenses.' },
+  taunt: { name: 'Taunt', kind: 'buff', target: 'self', mp: 3, fx: 'shout', self: [{ id: 'taunt', turns: 3 }, { id: 'defUp', turns: 3 }], delay: 0.6, ai: 'guard', desc: 'Quick. Foes must target Eric for 3 turns. Raises his defenses.' },
+  shieldslam: { name: 'Shield Slam', kind: 'phys', stat: 'def', target: 'enemy', power: 1.35, mp: 6, fx: 'bash', self: [{ id: 'shield', turns: 3, scale: 'def', amount: 0.7 }], desc: 'Hits with DEF instead of STR, and leaves Eric with a shield.' },
+  oath: { name: "Guardian's Oath", kind: 'buff', target: 'self', mp: 6, fx: 'guard', self: [{ id: 'oath', turns: 4 }], delay: 0.6, ai: 'guard', desc: 'Quick. For 4 turns, Eric soaks half of all damage dealt to his allies.' },
+  brace: { name: 'Come At Me', kind: 'buff', target: 'self', mp: 7, fx: 'guard', self: [{ id: 'counter', turns: 3 }, { id: 'defUp', turns: 3 }], delay: 0.7, ai: 'open', desc: 'Quick. For 3 turns, Eric hits back at anyone who attacks him.' },
+  ironwall: { name: 'Iron Wall', kind: 'buff', target: 'allies', mp: 12, fx: 'guard', status: [{ id: 'shield', turns: 3, scale: 'def', amount: 1.1 }], ai: 'open', desc: 'Shield the whole party. Scales with DEF.' },
+  fortress: { name: 'Fortress', kind: 'buff', target: 'self', mp: 16, fx: 'guard', self: [{ id: 'fortress', turns: 4 }, { id: 'counter', turns: 4 }], delay: 0.7, ai: 'open', desc: 'For 4 turns foes must target Eric, he takes 45% less damage, and he hits back every time.' },
+  cleave: { name: 'Cleave', kind: 'phys', target: 'enemies', power: 1, mp: 7, fx: 'cleave', desc: 'One wide swing through every foe.' },
+  payback: { name: 'Payback', kind: 'phys', target: 'enemy', power: 1.5, mp: 9, fx: 'slash', special: 'payback', desc: 'Hits up to twice as hard the more HP Eric is missing.' },
+  haymaker: { name: 'Good Old Haymaker', kind: 'phys', target: 'enemy', power: 2, mp: 11, fx: 'bash', delay: 1.3, special: 'spendFury', status: [{ id: 'defDown', turns: 3 }], desc: 'A huge, slow hit that breaks defenses. Spends all Fury for 18% more damage each.' },
+  rampage: { name: 'Rampage', kind: 'phys', target: 'random', hits: 4, power: 0.56, mp: 12, fx: 'slash', desc: 'Four wild swings at random foes. Every swing builds Fury.' },
+  raggedcut: { name: 'Ragged Cut', kind: 'phys', target: 'enemy', power: 1.05, mp: 7, fx: 'slash', status: [{ id: 'bleed', turns: 4, stacks: 2 }], desc: 'Leaves 2 Bleed. Bleeds stack up to 5 and hurt the foe on each of its turns.' },
   earthbreaker: { name: 'Earthbreaker', kind: 'phys', target: 'enemies', power: 1.7, mp: 20, fx: 'quake', element: 'earth', status: [{ id: 'stun', chance: 0.35, turns: 1 }], desc: 'Split the ground. Damages and may stun all foes.' },
-  rally: { name: 'Rally', kind: 'buff', target: 'allies', mp: 8, fx: 'shout', status: [{ id: 'atkUp', turns: 3 }], desc: 'Raise the attack power of the whole party.' },
   secondwind: { name: 'Second Wind', kind: 'heal', target: 'self', mp: 7, fx: 'heal', percent: 0.4, desc: 'Eric recovers 40% of his max HP.' },
+  rally: { name: 'Rally', kind: 'buff', target: 'allies', mp: 8, fx: 'shout', status: [{ id: 'atkUp', turns: 3 }], ai: 'open', desc: 'The whole party deals 30% more damage for 3 turns.' },
+  gogogo: { name: 'Go, Go, Go!', kind: 'buff', target: 'ally', notSelf: true, mp: 7, fx: 'shout', special: 'goNow', delay: 0.8, status: [{ id: 'atkUp', turns: 1 }], ai: 'go', desc: 'An ally takes their next turn right away, with ATK up.' },
+  banner: { name: 'Plant the Flag', kind: 'buff', target: 'self', mp: 10, fx: 'shine', self: [{ id: 'banner', turns: 5 }], delay: 0.8, ai: 'open', desc: 'For 5 of Eric’s turns, the party deals 15% more damage and recovers a little HP and MP.' },
+  peptalk: { name: 'Pep Talk', kind: 'buff', target: 'ally', notSelf: true, mp: 5, fx: 'shine', special: 'pep', ai: 'mana', desc: 'Give an ally 25% of their MP back and clear whatever ails them.' },
+  together: { name: 'All Together Now', kind: 'phys', target: 'enemy', power: 1.5, mp: 18, fx: 'cleave', special: 'together', desc: 'Every standing sibling hits the same foe at once.' },
 
   // Shane
-  fire: { name: 'Ember', kind: 'mag', target: 'enemy', power: 1.35, mp: 4, element: 'fire', fx: 'fire', status: [{ id: 'burn', chance: 0.25, turns: 3 }], desc: 'A flick of flame. May burn.' },
-  frost: { name: 'Frostbite', kind: 'mag', target: 'enemy', power: 1.25, mp: 4, element: 'ice', fx: 'ice', status: [{ id: 'slow', chance: 0.4, turns: 3 }], desc: 'A shard of ice. May slow.' },
-  spark: { name: 'Spark', kind: 'mag', target: 'enemy', power: 1.4, mp: 5, element: 'bolt', fx: 'bolt', desc: 'Snappy lightning. Stings flyers and swimmers.' },
-  focus: { name: 'Adjust Glasses', kind: 'buff', target: 'self', mp: 3, fx: 'shine', self: [{ id: 'focus', turns: 4 }], delay: 0.6, desc: "Quick. Shane's next spell hits for 80% more." },
   siphon: { name: 'Siphon', kind: 'mag', target: 'enemy', power: 1.2, mp: 0, element: 'arcane', fx: 'arcane', special: 'siphon', delay: 1.2, desc: 'Free to cast. Restores MP from the damage dealt.' },
-  fireball: { name: 'Fireball', kind: 'mag', target: 'enemies', power: 1.05, mp: 10, element: 'fire', fx: 'fire', status: [{ id: 'burn', chance: 0.3, turns: 3 }], desc: 'Explosive fire on every foe.' },
-  meteor: { name: 'Meteor', kind: 'mag', target: 'enemies', power: 2.1, mp: 26, element: 'fire', fx: 'meteor', delay: 1.4, desc: 'Drops a rock from space on everyone involved.' },
-  blizzard: { name: 'Blizzard', kind: 'mag', target: 'enemies', power: 0.95, mp: 10, element: 'ice', fx: 'ice', status: [{ id: 'slow', chance: 0.5, turns: 3 }], desc: 'A howling storm that slows every foe.' },
-  chain: { name: 'Chain Lightning', kind: 'mag', target: 'enemies', power: 1.3, mp: 14, element: 'bolt', fx: 'bolt', desc: 'Lightning leaps between all foes.' },
-  zero: { name: 'Absolute Zero', kind: 'mag', target: 'enemy', power: 3, mp: 22, element: 'ice', fx: 'ice', status: [{ id: 'stun', chance: 0.5, turns: 1 }], desc: 'Devastating cold on one foe. May stun.' },
+  fire: { name: 'Ember', kind: 'mag', target: 'enemy', power: 1.1, mp: 4, element: 'fire', fx: 'fire', status: [{ id: 'burn', turns: 4, stacks: 2 }], desc: 'A flick of flame that leaves 2 Burn. Burns stack up to 5.' },
+  fireball: { name: 'Fireball', kind: 'mag', target: 'enemies', power: 0.95, mp: 10, element: 'fire', fx: 'fire', status: [{ id: 'burn', turns: 4 }], desc: 'Explodes on every foe and leaves 1 Burn on each.' },
+  combust: { name: 'Combust', kind: 'mag', target: 'enemy', power: 0.6, mp: 9, element: 'fire', fx: 'fire', special: 'combust', desc: 'Sets off every Burn on a foe at once. Half the blast hits everyone else.' },
+  firestorm: { name: 'Raining Embers', kind: 'mag', target: 'enemies', power: 0.4, mp: 13, element: 'fire', fx: 'fire', self: [{ id: 'firestorm', turns: 4 }], desc: 'Fire falls on every foe now and for 4 more turns, leaving a Burn most times.' },
+  cloak: { name: 'Smoking Jacket', kind: 'buff', target: 'self', mp: 7, fx: 'fire', self: [{ id: 'cloak', turns: 5 }, { id: 'defUp', turns: 3 }], delay: 0.6, ai: 'open', desc: 'Quick. For 5 turns, anyone who hits Shane catches 2 Burn, and his fire deals 15% more.' },
+  frostfire: { name: 'Frostfire', kind: 'mag', target: 'enemy', power: 1.2, mp: 9, element: 'fire', element2: 'ice', fx: 'ice', status: [{ id: 'burn', turns: 4, stacks: 2 }, { id: 'chill', turns: 4, stacks: 1 }], desc: 'Fire and ice at once, using whichever the foe likes less. Leaves 2 Burn and 1 Chill.' },
+  meteor: { name: 'Meteor', kind: 'mag', target: 'enemies', mp: 24, element: 'fire', fx: 'shine', self: [{ id: 'meteor', turns: 1 }], delay: 0.8, desc: 'Calls down a rock from space. It lands on Shane’s next turn, hits every foe very hard and leaves 2 Burn.' },
+  frost: { name: 'Frostbite', kind: 'mag', target: 'enemy', power: 1.25, mp: 4, element: 'ice', fx: 'ice', status: [{ id: 'chill', turns: 4 }], desc: 'Leaves 1 Chill. Each Chill slows a foe, and at 4 it freezes and loses a turn.' },
+  blizzard: { name: 'Blizzard', kind: 'mag', target: 'enemies', power: 0.5, mp: 12, element: 'ice', fx: 'ice', status: [{ id: 'chill', turns: 4 }], self: [{ id: 'blizzard', turns: 3 }], desc: 'A storm that hits and chills every foe now and for 3 more turns.' },
+  icelance: { name: 'Ice Lance', kind: 'mag', target: 'enemy', power: 1.5, mp: 8, element: 'ice', fx: 'ice', special: 'lance', desc: '15% more damage for each Chill. A frozen foe shatters for double, and the shards hit everyone else.' },
+  flashfreeze: { name: 'Flash Freeze', kind: 'mag', target: 'enemies', mp: 14, element: 'ice', fx: 'ice', special: 'flash', delay: 0.9, ai: 'flash', desc: 'Freezes every foe that has 2 or more Chill. Everyone else gets 2 Chill.' },
+  ward: { name: 'Frost Ward', kind: 'buff', target: 'ally', mp: 8, fx: 'ice', status: [{ id: 'shield', turns: 4, scale: 'mag', amount: 1.3 }, { id: 'ward', turns: 4 }], delay: 0.8, ai: 'open', desc: 'Shields an ally with ice. Anyone who hits them gets 1 Chill.' },
+  focus: { name: 'Adjust Glasses', kind: 'buff', target: 'self', mp: 3, fx: 'shine', self: [{ id: 'focus', turns: 4 }], delay: 0.6, ai: 'open', desc: "Quick. Shane's next damaging spell hits for 80% more." },
+  zero: { name: 'Absolute Zero', kind: 'mag', target: 'enemy', power: 2.7, mp: 20, element: 'ice', fx: 'ice', status: [{ id: 'chill', turns: 4, stacks: 3 }], desc: 'Devastating cold on one foe. Leaves 3 Chill.' },
+  spark: { name: 'Spark', kind: 'mag', target: 'enemy', power: 1.3, mp: 4, element: 'bolt', fx: 'bolt', delay: 0.85, charge: 1, desc: 'Snappy lightning. Quick, and builds 1 Charge.' },
+  chain: { name: 'Chain Lightning', kind: 'mag', target: 'enemy', bounce: 4, power: 1, mp: 11, element: 'bolt', fx: 'bolt', charge: 1, desc: 'Leaps between foes up to 4 times, a little weaker each jump. Builds 1 Charge.' },
+  overload: { name: 'Overload', kind: 'mag', target: 'enemy', power: 0.8, mp: 8, element: 'bolt', fx: 'bolt', special: 'overload', desc: 'Spends every Charge. The more you have, the bigger the bang.' },
+  ballbolt: { name: 'Ball Lightning', kind: 'mag', target: 'enemies', mp: 10, element: 'bolt', fx: 'bolt', self: [{ id: 'ballbolt', turns: 4 }], delay: 0.7, charge: 1, desc: 'Quick. A crackling ball zaps a random foe on each of Shane’s next 4 turns, harder every time.' },
+  quicken: { name: 'Quick Step', kind: 'buff', target: 'self', mp: 6, fx: 'wind', self: [{ id: 'haste', turns: 4 }], charge: 2, delay: 0.5, ai: 'open', desc: 'Quick. Haste for 4 turns and 2 Charge.' },
+  thunderhead: { name: 'Thunderhead', kind: 'mag', target: 'enemies', power: 0.5, mp: 22, element: 'bolt', fx: 'bolt', self: [{ id: 'thunderhead', turns: 5 }], charge: 1, desc: 'A storm cloud moves in. For 5 turns it strikes twice a turn, and each strike builds Charge.' },
 
   // Melissa
-  aimed: { name: 'Aimed Shot', kind: 'shot', target: 'enemy', power: 1.5, mp: 4, fx: 'arrow', critBonus: 0.2, desc: 'A careful arrow with a high crit chance.' },
-  mend: { name: 'Mend', kind: 'heal', target: 'ally', power: 2.2, mp: 5, fx: 'heal', desc: 'Heal one ally. Scales with MAG.' },
-  venom: { name: 'Venom Arrow', kind: 'shot', target: 'enemy', power: 1.1, mp: 5, fx: 'arrow', element: 'nature', status: [{ id: 'poison', chance: 0.85, turns: 4 }], desc: 'Poisons the target over time.' },
-  barkskin: { name: 'Barkskin', kind: 'buff', target: 'ally', mp: 6, fx: 'leaf', status: [{ id: 'defUp', turns: 4 }, { id: 'regen', turns: 4 }], desc: 'Raise an ally’s defenses and regenerate them.' },
-  dawnshot: { name: 'Dawnshot', kind: 'shot', target: 'enemy', power: 2.1, mp: 12, fx: 'arrow', element: 'light', desc: 'An arrow of pure sunrise.' },
+  aimed: { name: 'Aimed Shot', kind: 'shot', target: 'enemy', power: 1.45, mp: 4, fx: 'arrow', critBonus: 0.2, desc: 'A careful arrow with a high crit chance.' },
   volley: { name: 'Volley', kind: 'shot', target: 'enemies', power: 0.85, mp: 8, fx: 'arrow', desc: 'Rain arrows on every foe.' },
-  hunters: { name: "Hunter's Mark", kind: 'buff', target: 'enemy', mp: 5, fx: 'mark', status: [{ id: 'mark', chance: 1, turns: 4 }], delay: 0.6, desc: 'Quick. The target takes 25% more damage from everyone.' },
-  heartseeker: { name: 'Heartseeker', kind: 'shot', target: 'enemy', power: 2.6, mp: 18, fx: 'arrow', critBonus: 0.5, desc: 'It knows where to go. Very high crit chance.' },
+  quickdraw: { name: 'Quickdraw', kind: 'shot', target: 'enemy', power: 1.05, mp: 3, fx: 'arrow', delay: 0.55, desc: 'A snap shot. Melissa’s next turn comes almost twice as soon.' },
+  hunters: { name: "Hunter's Mark", kind: 'buff', target: 'enemy', mp: 5, fx: 'mark', status: [{ id: 'mark', turns: 4 }], delay: 0.6, ai: 'open', desc: 'Quick. The target takes 25% more damage from everyone.' },
+  rapidfire: { name: 'Rapid Fire', kind: 'shot', target: 'random', hits: 5, power: 0.56, mp: 12, fx: 'arrow', desc: 'Five arrows at random foes. Each can crit.' },
+  dawnshot: { name: 'Dawnshot', kind: 'shot', target: 'enemy', power: 1.85, mp: 12, fx: 'arrow', element: 'light', special: 'dawn', desc: 'An arrow of pure sunrise. Everyone in the party heals for 15% of the damage.' },
+  heartseeker: { name: 'Heartseeker', kind: 'shot', target: 'enemy', power: 2.65, mp: 18, fx: 'arrow', critBonus: 0.5, desc: 'It knows where to go. Very high crit chance.' },
+  mend: { name: 'Mend', kind: 'heal', target: 'ally', power: 2.2, mp: 5, fx: 'heal', desc: 'Heal one ally. Scales with MAG.' },
+  barkskin: { name: 'Barkskin', kind: 'buff', target: 'ally', mp: 6, fx: 'leaf', status: [{ id: 'defUp', turns: 4 }, { id: 'regen', turns: 4 }], delay: 0.8, ai: 'open', desc: 'Raise an ally’s defenses and regenerate them.' },
   bloomburst: { name: 'Bloomburst', kind: 'heal', target: 'allies', power: 1.6, mp: 13, fx: 'heal', desc: 'Petals heal the whole party.' },
   spring: { name: 'Second Spring', kind: 'heal', target: 'ko', percent: 0.5, mp: 16, fx: 'heal', desc: 'Revive a fallen ally with half their HP.' },
-  tailwind: { name: 'Tailwind', kind: 'buff', target: 'allies', mp: 11, fx: 'wind', status: [{ id: 'haste', turns: 3 }], desc: 'The whole party acts faster.' },
-  pip: { name: 'Sic ’em, Pip!', kind: 'shot', target: 'enemy', power: 1.3, mp: 7, fx: 'claw', status: [{ id: 'atkDown', chance: 1, turns: 3 }], desc: 'Pip the fox bites, weakening the target’s attacks.' },
-  lullaby: { name: 'Lullaby', kind: 'buff', target: 'enemies', mp: 12, fx: 'note', status: [{ id: 'stun', chance: 0.55, turns: 1 }, { id: 'slow', chance: 0.6, turns: 3 }], desc: 'A drowsy song. May stun and slow every foe.' },
+  garden: { name: 'Healing Garden', kind: 'heal', target: 'allies', power: 0.75, mp: 12, fx: 'leaf', self: [{ id: 'garden', turns: 4 }], desc: 'Heals the party a little now and on each of Melissa’s next 4 turns.' },
+  fullbloom: { name: 'Full Bloom', kind: 'heal', target: 'allies', power: 2.3, mp: 24, fx: 'heal', special: 'bloom', desc: 'Heals the whole party, cures everything, and gets the fallen back up.' },
+  venom: { name: 'Venom Arrow', kind: 'shot', target: 'enemy', power: 0.9, mp: 5, fx: 'arrow', element: 'nature', status: [{ id: 'poison', turns: 4, stacks: 2 }], desc: 'Leaves 2 Poison. Poison stacks up to 5 and hurts the foe on each of its turns.' },
+  bramble: { name: 'Bramble Patch', kind: 'shot', target: 'enemies', power: 0.35, mp: 9, fx: 'leaf', element: 'nature', status: [{ id: 'snare', turns: 4 }], ai: 'open', desc: 'Thorns catch every foe for 4 turns. Whenever one attacks, it gets hurt and picks up 1 Poison.' },
+  pip: { name: 'Sic ’em, Pip!', kind: 'shot', target: 'enemy', pet: true, power: 1.1, mp: 9, fx: 'claw', status: [{ id: 'atkDown', turns: 2 }], self: [{ id: 'pip', turns: 5 }], desc: 'Pip the fox joins the fight. He bites now and on each of Melissa’s next 5 turns, and the first bite saps ATK.' },
+  toxic: { name: 'Toxic Bloom', kind: 'shot', target: 'enemies', power: 0.55, mp: 11, fx: 'leaf', element: 'nature', special: 'toxic', desc: 'Every foe takes a hit, then gets as much Poison as the sickest one has, plus 1.' },
+  tailwind: { name: 'Tailwind', kind: 'buff', target: 'allies', mp: 11, fx: 'wind', status: [{ id: 'haste', turns: 3 }], ai: 'open', desc: 'The whole party acts faster for 3 turns.' },
+  lullaby: { name: 'Lullaby', kind: 'buff', target: 'enemies', mp: 14, fx: 'note', status: [{ id: 'stun', chance: 0.7, turns: 1 }, { id: 'slow', chance: 0.8, turns: 3 }, { id: 'atkDown', turns: 3 }], ai: 'sing', desc: 'A drowsy song. Weakens every foe, and most of them nod off or slow down.' },
+
+  // What lingering effects do on each turn of whoever set them up
+  t_firestorm: { name: 'Raining Embers', kind: 'mag', target: 'enemies', power: 0.42, element: 'fire', fx: 'fire', status: [{ id: 'burn', turns: 4, chance: 0.7 }] },
+  t_meteor: { name: 'Meteor', kind: 'mag', target: 'enemies', power: 2.6, element: 'fire', fx: 'meteor', status: [{ id: 'burn', turns: 4, stacks: 2 }] },
+  t_blizzard: { name: 'Blizzard', kind: 'mag', target: 'enemies', power: 0.5, element: 'ice', fx: 'ice', status: [{ id: 'chill', turns: 4, chance: 0.8 }] },
+  t_ballbolt: { name: 'Ball Lightning', kind: 'mag', target: 'random', hits: 1, power: 0.55, element: 'bolt', fx: 'bolt', grows: 0.3 },
+  t_thunderhead: { name: 'Thunderhead', kind: 'mag', target: 'random', hits: 2, power: 0.5, element: 'bolt', fx: 'bolt', charge: 1 },
+  t_banner: { name: 'The Flag', kind: 'heal', target: 'allies', percent: 0.03, mpBack: 0.03, fx: 'shine' },
+  t_garden: { name: 'Healing Garden', kind: 'heal', target: 'allies', power: 0.75, fx: 'leaf' },
+  t_pip: { name: 'Pip', kind: 'shot', target: 'random', hits: 1, pet: true, power: 0.75, fx: 'claw' },
 
   // Enemies
   e_bite: { name: 'Bite', kind: 'phys', target: 'enemy', power: 1.3, fx: 'claw' },
@@ -72,8 +115,8 @@ export const SKILLS = {
 };
 
 export const STATUS = {
-  poison: { name: 'Poison', icon: '☠', color: '#a35fd0', bad: true },
-  burn: { name: 'Burn', icon: '♨', color: '#ff8a3c', bad: true },
+  poison: { name: 'Poison', icon: '☠', color: '#a35fd0', bad: true, max: 5 },
+  burn: { name: 'Burn', icon: '♨', color: '#ff8a3c', bad: true, max: 5 },
   stun: { name: 'Stun', icon: '✶', color: '#ffe066', bad: true },
   slow: { name: 'Slow', icon: '▼', color: '#7fb4ff', bad: true },
   haste: { name: 'Haste', icon: '»', color: '#8affc1' },
@@ -88,4 +131,22 @@ export const STATUS = {
   guard: { name: 'Guarding', icon: '◆', color: '#cfe8ff' },
   focus: { name: 'Focused', icon: '◎', color: '#d8a6ff' },
   mark: { name: 'Marked', icon: '⌖', color: '#ff6b6b', bad: true },
+  bleed: { name: 'Bleed', icon: '●', color: '#ff5a5a', bad: true, max: 5 },
+  chill: { name: 'Chill', icon: '❄', color: '#9adcff', bad: true, max: 9 },
+  frozen: { name: 'Frozen', icon: '❄', color: '#cfeeff', bad: true },
+  snare: { name: 'Brambles', icon: '✣', color: '#8fd06a', bad: true },
+  charge: { name: 'Charge', icon: 'ϟ', color: '#ffe066', max: 5 },
+  fury: { name: 'Fury', icon: '✹', color: '#ff7a4a', max: 5 },
+  counter: { name: 'Hitting back', icon: '↩', color: '#ffb35a' },
+  fortress: { name: 'Fortress', icon: '▣', color: '#cfe8ff' },
+  cloak: { name: 'Smoking Jacket', icon: '♨', color: '#ffb35a' },
+  ward: { name: 'Frost Ward', icon: '❄', color: '#9adcff' },
+  firestorm: { name: 'Raining Embers', icon: '♨', color: '#ff8a3c', field: 't_firestorm' },
+  meteor: { name: 'Meteor incoming', icon: '☄', color: '#ff8a3c', field: 't_meteor' },
+  blizzard: { name: 'Blizzard', icon: '❄', color: '#7cc8ff', field: 't_blizzard' },
+  ballbolt: { name: 'Ball Lightning', icon: '◉', color: '#ffe066', field: 't_ballbolt' },
+  thunderhead: { name: 'Thunderhead', icon: '☁', color: '#ffe066', field: 't_thunderhead' },
+  banner: { name: 'The Flag', icon: '⚑', color: '#ffd76a', field: 't_banner' },
+  garden: { name: 'Healing Garden', icon: '❀', color: '#7ee787', field: 't_garden' },
+  pip: { name: 'Pip', icon: '♞', color: '#ff9d4a', field: 't_pip' },
 };

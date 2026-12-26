@@ -28,7 +28,7 @@ export const TOWNS = {
       { id: 'moth', name: 'Moth the Painter', x: 9, y: 15, wander: 1, look: L(D, '#c04a6a', 'long', '#e8e2d0', '#5a6a8a'), quest: () => 'q_spiders', lines: () => ['Ferns are very forgiving subjects. They never ask how it’s going.'] },
       { id: 'sorrel', name: 'Sorrel', x: 21, y: 16, wander: 3, look: L(C, '#1f1a18', 'short', '#3f7a5a', '#2f3a3a'), lines: () => ['Fire on the plants, ice on the wisps, lightning on anything with wings or fins.', 'Watch for the word WEAK. That’s the good word.'] },
       { id: 'tansy', name: 'Tansy', x: 11, y: 19, wander: 3, kid: true, look: L(B, '#3a2418', 'long', '#d8a53a', '#7a4a6a', { skirt: true }), lines: () => ['The glowing stones on the roads? Touch one and you can always come back to it!'] },
-      { id: 'elm', name: 'Professor Elm', x: 27, y: 14, look: L(A, '#8a8a8a', 'bald', '#7a5a3a', '#4a3a2a', { glasses: true, beard: 2 }), lines: () => ['Standing stones out in the wild teach a talent to whoever finds them. Seven, by my count.', 'My count may be off. I was running at the time.'] },
+      { id: 'elm', name: 'Professor Elm', x: 27, y: 14, look: L(A, '#8a8a8a', 'bald', '#7a5a3a', '#4a3a2a', { glasses: true, beard: 2 }), lines: () => ['Standing stones out in the wild give a talent point to whoever finds them. Seven, by my count.', 'My count may be off. I was running at the time.'] },
     ],
   },
   bloomhaven: {

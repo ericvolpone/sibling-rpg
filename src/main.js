@@ -6,7 +6,7 @@ import { fit } from './core/view.js';
 import { input, touchControls } from './core/input.js';
 import { unlock } from './core/audio.js';
 import * as state from './core/state.js';
-import { ui, fade, root, skin } from './ui/ui.js';
+import { ui, fade, root, skin, say } from './ui/ui.js';
 import { field, setBattle } from './scenes/field.js';
 import { battle, scene, updateBattle, drawBattle } from './scenes/battle.js';
 import { title, runTitle, drawTitle, intro } from './scenes/title.js';
@@ -25,7 +25,7 @@ input.onPress = (a, rep) => {
 async function menu() { field.locked = true; const r = await openMenu(); field.locked = false; field.sync(); if (r === 'title') { await fade(true); field.on = false; document.getElementById('hud').hidden = true; start(); } }
 
 async function start() {
-  fade(false, 500); const fresh = await runTitle(), g = state.g; await fade(true); await field.enter(g.map, g.x, g.y, g.dir); state.save(); await fade(false, 500); if (fresh) { field.locked = true; await intro(g.hero); field.locked = false; }
+  fade(false, 500); const fresh = await runTitle(), g = state.g; await fade(true); await field.enter(g.map, g.x, g.y, g.dir); state.save(); await fade(false, 500); if (g.flags.newTalents) { field.locked = true; await say('', ['Talents have changed! Each sibling now has a web of them, and every ability is learned there.', 'All your talent points are back, plus 2 more each. Open the menu, pick Talents, and either choose a ready-made build or make your own.']); delete g.flags.newTalents; state.save(); field.locked = false; } if (fresh) { field.locked = true; await intro(g.hero); field.locked = false; }
 }
 let then = performance.now();
 function frame(now) {

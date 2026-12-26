@@ -49,5 +49,5 @@ export function drawTitle(dt) {
 }
 export async function intro(hero) {
   const L = { eric: ['Stonehearth, up in the highlands. The morning is quiet. Too quiet. There’s usually a lot more hammering.', 'You are Eric. People come to you when something needs lifting, or hitting. Today it’s probably hitting.'], shane: ['Fernveil, deep in the Fernwood. A breeze. An open window. An empty space where three pages used to be.', 'You are Shane. Your jacket is perfect. Your day is not.'], melissa: ['Bloomhaven, down in the meadows. The flowers are up, the bread is baking, and there’s no fox on the end of your bed.', 'You are Melissa. You never misplace a fox.'] }[hero];
-  await say('', [...L, 'Someone in the square has a <!> over their head. They might know more.'.replace('<!>', 'golden !')]);
+  await say('', [...L, 'Someone in the square has a <!> over their head. They might know more.'.replace('<!>', 'golden !'), 'You also have 2 talent points to spend. Open the menu and pick Talents whenever you like.']);
 }

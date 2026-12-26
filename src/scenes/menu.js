@@ -1,7 +1,9 @@
 /** The pause menu: party, talents, gear, items, quests, settings. */
 import { g, save, opts, saveOpts, takeItem } from '../core/state.js';
-import { statsOf, skillsOf, heal, learn, canLearn, branchPoints, respec, spent, train, canTrain, worth } from '../core/party.js';
-import { HEROES, xpNeed, STAT_NAMES, TRAIN, TRAIN_MAX } from '../data/heroes.js';
+import { statsOf, skillsOf, knownSkills, toggleSkill, heal, respec, spent, train, canTrain, worth, followBuild, offRoute } from '../core/party.js';
+import { BUILDS } from '../data/webs.js';
+import { webView } from './web.js';
+import { HEROES, xpNeed, STAT_NAMES, TRAIN, TRAIN_MAX, LOADOUT } from '../data/heroes.js';
 import { SKILLS } from '../data/skills.js';
 import { ITEMS, GEAR } from '../data/items.js';
 import { QUESTS, questText, tracker } from '../data/quests.js';
@@ -38,8 +40,8 @@ const turn = (d) => { hero = (hero + d + g.party.length) % g.party.length; };
 async function party(main) {
   for (;;) {
     const m = cur(), s = statsOf(m, g.party), ref = {}; main.innerHTML = ''; if (g.party.length > 1) main.append(heroChips(hero, (i) => { hero = i; ref.done('turn'); }));
-    const c = el('div', 'card keep'), next = HEROES[m.id].learns.find(([l]) => l > m.lvl); c.append(img(fighter(m.id, 'idle0', m.gear), 1.5)); c.append(el('div', '', `<h3>${nm(m)}</h3><div class="gold">${HEROES[m.id].title}</div><div class="dim">Level ${m.lvl} · ${HEROES[m.id].role}</div><div class="stats">${sheet(s).map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}<span><i>Crit</i>${Math.round(s.crit * 100)}%</span></div>`)); main.append(c);
-    if (next) main.append(el('div', 'dim', `Next skill: ${SKILLS[next[1]].name} at level ${next[0]}`));
+    const c = el('div', 'card keep'); c.append(img(fighter(m.id, 'idle0', m.gear), 1.5)); c.append(el('div', '', `<h3>${nm(m)}</h3><div class="gold">${HEROES[m.id].title}</div><div class="dim">Level ${m.lvl} · ${HEROES[m.id].role}</div><div class="stats">${sheet(s).map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}<span><i>Crit</i>${Math.round(s.crit * 100)}%</span></div>`)); main.append(c);
+    main.append(el('div', 'dim', `${m.plan ? `<span class="gold">${m.plan}</span> · ` : ''}In battle: ${m.load.length} of ${LOADOUT} skills. Change them under Talents.`));
     const foot = el('div', 'foot'), ids = split(skillsOf(m)), p = list(ids.map((k) => ({ value: k, idle: true, desc: `<b class="gold">${SKILLS[k].name}</b> ${SKILLS[k].desc}`, ...skillRow(k, m.id) })), { parent: main, cls: 'closable rows', foot, ref, onKey: heroKeys }); main.append(foot);
     if ((await p) !== 'turn') return;
   }
@@ -50,24 +52,54 @@ function heroKeys(a, it, done) { if ((a === 'left' || a === 'right') && g.party.
 const sheet = (s) => [['Attack', s.str + s.atk], ['Magic', s.mag + s.matk], ['DEF', s.def], ['RES', s.res], ['SPD', s.spd], ['LCK', s.lck], ['HP', s.hp], ['MP', s.mp]];
 
 const GROWS = { hp: 'Take more hits.', mp: 'Cast more often.', str: 'Weapon damage.', mag: 'Spell damage and healing.', def: 'Less damage from weapons and claws.', res: 'Less damage from magic.', spd: 'Act more often.', lck: 'More critical hits.' };
+const PAGES = ['Web', 'Skills', 'Builds', 'Stats'];
+let page = 0;
 async function talents(main) {
-  let at = 0, armed, stats = false;
+  let at = 0, armed;
   for (;;) {
-    const m = cur(), T = HEROES[m.id].tree, ref = {}; main.innerHTML = '';
+    const m = cur(), ref = {}, foot = el('div', 'foot'); main.innerHTML = '';
     if (g.party.length > 1) main.append(heroChips(hero, (i) => { hero = i; at = 0; armed = undefined; ref.done('turn'); }, (q) => (q.tp ? ` <i class="good">+${q.tp}</i>` : '')));
-    const head = el('div', 'thead', `<span class="${m.tp ? 'good' : 'dim'}">${m.tp} point${m.tp === 1 ? '' : 's'}</span>`), flip = () => { stats = !stats; at = 0; armed = undefined; ref.done('turn'); }; head.prepend(chips(['Talents', 'Stats'], +stats, flip)); main.append(head);
-    if (spent(m)) { const rb = el('button', 'chip', 'Reset'); rb.type = 'button'; rb.onclick = async () => { if ((await ask('', `Take back all ${spent(m)} points ${nm(m)} has spent? It’s free.`, ['Reset', 'Keep them'])) === 'Reset') { respec(m); sfx('magic'); const s = statsOf(m, g.party); m.hp = Math.min(m.hp, s.hp); m.mp = Math.min(m.mp, s.mp); ref.done('turn'); } }; head.append(rb); }
-    if (stats) main.append(el('div', 'dim', 'Put spare talent points straight into a stat.')); else main.append(el('div', 'heads', T.map((b, i) => `<div><span class="gold">${b.name}</span> <span class="dim">${branchPoints(m, i)}</span><small>${b.desc}</small></div>`).join(''))); const foot = el('div', 'foot'), rows = [];
-    if (!stats) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++) {
-      const n = T[b].nodes[r], k = m.talents[n.id] || 0, can = canLearn(m, b, n), locked = branchPoints(m, b) < n.req, sk = n.skill && SKILLS[n.skill];
-      rows.push({ value: `${b}:${r}`, cls: k ? 'have' : can ? 'can' : '', disabled: !can, act: k >= n.max ? 'Maxed' : sk ? 'Learn' : 'Add point', why: k >= n.max ? 'Already maxed' : locked ? `Needs ${n.req} points in ${T[b].name}` : 'No talent points left', desc: `<b class="gold">${n.name}</b> ${n.desc}${sk ? ` <span class="dim">${sk.mp || 0} MP. ${sk.desc}</span>` : ''}`,
-        html: `<span>${sk ? `${icon(skillLook(n.skill, m.id).icon, 18)} ` : ''}${n.name}</span><small>${sk ? 'Skill' : `Rank ${k}/${n.max}`}${sk && k ? ' learned' : ''}${locked ? `<br>needs ${n.req}` : ''}</small>` });
-    }
-    const st = statsOf(m, g.party); if (stats) Object.keys(TRAIN).forEach((k) => { const n = m.train?.[k] || 0, can = canTrain(m, k); rows.push({ value: k, cls: n ? 'have' : can ? 'can' : '', disabled: !can, act: n >= TRAIN_MAX ? 'Maxed' : `Train +${TRAIN[k]}`, why: n >= TRAIN_MAX ? 'Trained as far as it goes' : 'No talent points left', desc: `<b class="gold">${STAT_NAMES[k]} +${TRAIN[k]}</b> per point. ${GROWS[k]} <span class="dim">Now ${st[k]}.</span>`, html: `<span>${{ str: 'Strength', mag: 'Magic', def: 'Defense', res: 'Resistance', spd: 'Speed', lck: 'Luck' }[k] || STAT_NAMES[k]} <b class="gold">${st[k]}</b></span><small>+${TRAIN[k]} per point</small><span class="pips">${Array.from({ length: TRAIN_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>` }); });
-    const p = list(rows, { cols: stats ? 2 : 3, parent: main, cls: 'tree closable', start: at, foot, ref, armed, onMove: (i, k) => { at = k; }, onKey: (a) => { if (a === 'hop') { flip(); return true; } if (a === 'auto' && g.party.length > 1) { turn(1); at = 0; ref.done('turn'); return true; } return false; } });
-    main.append(foot); const v = await p; if (v === null) return; if (v === 'turn') continue;
-    armed = v; if (v.includes(':')) { const [b, r] = v.split(':').map(Number); learn(m, b, T[b].nodes[r]); } else train(m, v); sfx('level');
+    const flip = (i) => { page = i; at = 0; armed = undefined; ref.done('turn'); }, head = el('div', 'thead'), pts = el('span'), tools = () => { pts.className = m.tp ? 'good' : 'dim'; pts.innerHTML = `${m.tp} pt${m.tp === 1 ? '' : 's'}`; rb.hidden = !spent(m); };
+    const rb = el('button', 'chip', 'Reset'); rb.type = 'button'; rb.onclick = async () => { if ((await ask('', `Take back all ${spent(m)} points ${nm(m)} has spent? It’s free.`, ['Reset', 'Keep them'])) === 'Reset') { respec(m); sfx('magic'); settle(m); ref.done('turn'); } };
+    head.append(chips(PAGES, page, flip), pts, rb); main.append(head); tools();
+    if (innerHeight <= 520 && main.firstChild !== head) head.prepend(main.firstChild); // short screens: everything on one line
+    const keys = (a) => { if (a === 'hop') { flip((page + 1) % PAGES.length); return true; } if (a === 'auto' && g.party.length > 1) { turn(1); at = 0; ref.done('turn'); return true; } return false; };
+    if (!page) { const v = await webView(main, m, { foot, ref, onKey: keys, changed: tools }); if (v === null) return; continue; }
+    const v = await [null, loadout, builds, stats][page](main, m, { foot, ref, armed, start: at, onMove: (i, k) => { at = k; }, onKey: keys });
+    if (v === null) return; if (v === 'turn') continue; armed = v;
+    if (page === 1) { if (toggleSkill(m, v)) sfx('equip'); }
+    else if (page === 3) { train(m, v); sfx('level'); }
+    else await follow(m, v);
   }
+}
+/** Losing talents can lower max HP and MP. */
+const settle = (m) => { const s = statsOf(m, g.party); m.hp = Math.min(m.hp, s.hp); m.mp = Math.min(m.mp, s.mp); };
+
+/** The six skills to bring into battle. */
+function loadout(main, m, o) {
+  const known = split(knownSkills(m)), full = m.load.length >= LOADOUT;
+  main.append(el('div', 'slots', Array.from({ length: LOADOUT }, (_, i) => { const k = m.load[i]; return `<div class="${k ? 'in' : ''}">${k ? icon(skillLook(k, m.id).icon, 30, SKILLS[k].name) : ''}</div>`; }).join('')));
+  main.append(el('div', 'dim', `${m.load.length} of ${LOADOUT} slots in use. Learn more skills in the web.`));
+  const p = list(known.map((k) => { const on = m.load.includes(k), last = on && m.load.length < 2, r = skillRow(k, m.id); return { value: k, cls: on ? 'worn' : '', disabled: last || (!on && full), act: on ? 'Take out' : 'Bring', why: last ? 'Bring at least one skill' : 'All six slots are full. Take one out first.', desc: `<b class="gold">${SKILLS[k].name}</b> ${SKILLS[k].desc}`, html: r.html.replace('<em>', `<em>${on ? '<b class="gold">✓</b> ' : ''}`) }; }), { parent: main, cls: 'closable rows', ...o });
+  main.append(o.foot); return p;
+}
+/** Ready-made builds to follow, for anyone who'd rather not plan a web. */
+function builds(main, m, o) {
+  main.append(el('div', 'dim', 'Pick a style. Its route is outlined in the web, so you can wander off it any time.'));
+  const p = list(BUILDS[m.id].map((b) => { const n = b.route.filter((x) => m.nodes.includes(x)).length, on = m.plan === b.name, done = n === b.route.length; return { value: b.name, cls: on ? 'worn' : '', disabled: on && (done || !m.tp), act: on ? `Spend ${m.tp}` : 'Follow', why: done ? 'You have all of it. The rest is up to you.' : 'No talent points left. Level up for more.', desc: `<b class="gold">${b.name}</b> ${b.desc}<br><span class="dim">Skills: ${b.load.map((k) => SKILLS[k].name).join(', ')}</span>`, html: `<span>${b.name}<small>${b.load.map((k) => icon(skillLook(k, m.id).icon, 22, SKILLS[k].name)).join(' ')}</small></span><em>${on ? '<b class="gold">✓</b> ' : ''}${n}/${b.route.length}</em>` }; }), { parent: main, cls: 'closable rows', ...o });
+  main.append(o.foot); return p;
+}
+async function follow(m, name) {
+  if (offRoute(m, name)) {
+    const v = await ask('', `${nm(m)} already has points in other talents. Start over and put them all into ${name}? Points spent on stats stay put.`, ['Start over', 'Keep them and add to it', 'Never mind']);
+    if (v === 'Start over') { const t = m.train; respec(m); m.train = t || {}; m.tp -= Object.values(m.train).reduce((a, b) => a + b, 0); } else if (v !== 'Keep them and add to it') return;
+  }
+  const n = followBuild(m, name); settle(m); sfx('level'); toast(n ? `<b class="gold">${name}</b>: ${n} talent${n > 1 ? 's' : ''} learned` : `Following <b class="gold">${name}</b>`);
+}
+function stats(main, m, o) {
+  main.append(el('div', 'dim', 'Put spare talent points straight into a stat.'));
+  const st = statsOf(m, g.party), p = list(Object.keys(TRAIN).map((k) => { const n = m.train?.[k] || 0, can = canTrain(m, k); return { value: k, cls: n ? 'have' : can ? 'can' : '', disabled: !can, act: n >= TRAIN_MAX ? 'Maxed' : `Train +${TRAIN[k]}`, why: n >= TRAIN_MAX ? 'Trained as far as it goes' : 'No talent points left', desc: `<b class="gold">${STAT_NAMES[k]} +${TRAIN[k]}</b> per point. ${GROWS[k]} <span class="dim">Now ${st[k]}.</span>`, html: `<span>${{ str: 'Strength', mag: 'Magic', def: 'Defense', res: 'Resistance', spd: 'Speed', lck: 'Luck' }[k] || STAT_NAMES[k]} <b class="gold">${st[k]}</b></span><small>+${TRAIN[k]} per point</small><span class="pips">${Array.from({ length: TRAIN_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>` }; }), { cols: 2, parent: main, cls: 'tree closable', ...o });
+  main.append(o.foot); return p;
 }
 
 const SLOTS = ['weapon', 'armor', 'charm'], cap = (s) => s[0].toUpperCase() + s.slice(1);

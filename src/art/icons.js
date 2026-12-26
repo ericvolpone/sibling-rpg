@@ -1,7 +1,7 @@
 /** Small 16x16 icons for skills, statuses, items and gear, all drawn in code. */
 import { Pix, tone } from './pix.js';
 import { GEAR, ITEMS } from '../data/items.js';
-import { SKILLS } from '../data/skills.js';
+import { SKILLS, STATUS } from '../data/skills.js';
 import { WEAPONS, OUTFITS } from './outfits.js';
 
 const flask = (c, big) => (p) => { p.rect(6, 1, 4, 2, '#b98a4a').rect(6, 3, 4, 3, '#dff1ff').ell(7.5, 10, big ? 5.4 : 4.4, big ? 4.6 : 4, c).set(5, 8, '#ffffff').set(5, 9, '#ffffff'); };
@@ -55,6 +55,36 @@ const DRAW = {
   page: (p) => p.rect(3, 1, 10, 14, '#f3e8cc').rect(5, 4, 6, 1, '#8a6ab0').rect(5, 7, 6, 1, '#8a6ab0').rect(5, 10, 4, 1, '#8a6ab0'), honey: flask('#ffb830'), ore: (p) => p.poly([[2, 12], [4, 4], [10, 2], [14, 8], [12, 14]], '#8a90a0').set(6, 7, '#ffb070').set(10, 9, '#ffb070').set(7, 11, '#ffb070'),
   letter: (p) => p.rect(1, 4, 14, 9, '#f3e8cc').line(1, 4, 8, 9, '#a89878').line(14, 4, 8, 9, '#a89878').rect(7, 8, 2, 2, '#e0402f'), locket: (p) => p.line(3, 1, 7, 7, '#c3ccdb').line(12, 1, 8, 7, '#c3ccdb').ell(7.5, 10, 4, 4, '#dfe6f0').set(7, 10, '#ff7a9a'), tidepearl: (p) => p.ell(7.5, 7.5, 6, 6, '#a8e8f0').set(5, 5, '#ffffff').set(6, 5, '#ffffff'),
 };
+const drop = (c) => (p) => p.poly([[8, 0], [12, 7], [12, 12], [8, 15], [4, 12], [4, 7]], c).set(6, 9, '#ffffff').set(6, 10, '#ffffff');
+const cloud = (c) => (p) => p.ell(5, 6, 4, 3.4, c).ell(10, 5, 4.6, 4.2, c).rect(2, 6, 12, 3, c).ell(9, 3.6, 2, 1.2, tone(c, 0.4));
+const gem = (p, x, y, c) => p.poly([[x, y - 3], [x + 2, y], [x, y + 3], [x - 2, y]], c, true);
+Object.assign(DRAW, {
+  bleed: drop('#e0402f'), chill: (p) => { DRAW.ice(p); }, frozen: (p) => p.poly([[2, 5], [8, 1], [14, 5], [14, 12], [8, 15], [2, 12]], '#8fd8ff').poly([[8, 7], [14, 5], [14, 12], [8, 15]], '#5fa8e0', true).line(4, 6, 4, 10, '#ffffff'),
+  snare: (p) => { for (const y of [4, 11]) p.line(0, y, 15, y, '#4f9a48', 2); for (const [x, y] of [[2, 1], [7, 1], [12, 1], [4, 7], [9, 7], [13, 8]]) p.line(x, y, x + 1, y + 3, '#c8f08a'); p.line(3, 14, 12, 1, '#6fc05a', 2); },
+  charge: (p) => { p.ell(7.5, 7.5, 7, 7, '#5a4ab0'); p.poly([[9, 2], [4, 8], [7, 8], [6, 13], [11, 7], [8, 7], [10, 2]], '#ffe066', true); },
+  fury: (p) => p.poly([[8, 0], [10, 4], [15, 3], [12, 8], [15, 13], [10, 11], [8, 15], [6, 11], [1, 13], [4, 8], [1, 3], [6, 4]], '#ff6a3c').ell(7.5, 7.5, 2.4, 2.4, '#ffe27a', true),
+  counter: (p) => { swordIc('#c3ccdb')(p); p.line(2, 3, 6, 1, '#ffb35a', 2).line(2, 3, 5, 6, '#ffb35a', 2).line(2, 3, 10, 5, '#ffb35a', 2); },
+  fortress: (p) => { p.rect(2, 5, 12, 10, '#8f9bb0'); for (const x of [2, 7, 12]) p.rect(x, 2, 2, 3, '#8f9bb0'); p.rect(6, 9, 4, 6, '#3a2a30').line(2, 7, 13, 7, '#c3ccdb'); },
+  cloak: (p) => { p.poly([[1, 5], [5, 1], [10, 1], [14, 5], [13, 15], [2, 15]], '#3a4a8a').line(7, 1, 7, 15, '#ffb35a').ell(11, 11, 2.4, 3, '#ff8a3c').set(11, 11, '#ffe27a'); },
+  ward: (p) => { shieldIc('#7cc8ff')(p); p.line(3, 3, 12, 11, '#ffffff').line(12, 3, 4, 11, '#ffffff'); },
+  embers: (p) => { for (const [x, y] of [[3, 3], [10, 1], [6, 8], [13, 8], [3, 13], [10, 13]]) p.line(x + 2, y - 2, x, y, '#ff8a3c').rect(x - 1, y, 2, 2, '#ffe27a'); },
+  burst: (p) => p.poly([[8, 0], [10, 5], [15, 2], [12, 7], [16, 9], [11, 10], [12, 15], [8, 12], [3, 15], [5, 10], [0, 9], [4, 7], [1, 2], [6, 5]], '#ff7a2c').ell(7.5, 8, 3, 3, '#fff2b0', true),
+  frostfire: (p) => { p.poly([[8, 0], [3, 7], [3, 12], [8, 15]], '#7cc8ff').poly([[8, 0], [13, 7], [13, 12], [8, 15]], '#ff7a2c'); p.rect(7, 6, 2, 6, '#ffffff'); },
+  lance: (p) => p.poly([[15, 0], [11, 8], [2, 15], [1, 14], [7, 5]], '#8fd8ff').line(13, 2, 3, 13, '#ffffff'),
+  blizzard: (p) => { cloud('#cfe0f0')(p); for (const [x, y] of [[4, 11], [8, 13], [12, 11]]) p.rect(x - 1, y, 3, 1, '#a8e0ff').rect(x, y - 1, 1, 3, '#a8e0ff'); },
+  zero: (p) => { p.ell(7.5, 7.5, 7, 7, '#2f5fa8'); DRAW.ice(p); }, chain: (p) => p.line(1, 3, 6, 9, '#ffe066', 2).line(6, 9, 9, 4, '#ffe066', 2).line(9, 4, 14, 12, '#ffe066', 2).ell(1.5, 3, 1.6, 1.6, '#ffffff').ell(9, 4, 1.6, 1.6, '#ffffff').ell(14, 12, 1.6, 1.6, '#ffffff'),
+  ballbolt: (p) => p.ell(7.5, 7.5, 5.4, 5.4, '#ffe066').ell(7.5, 7.5, 3, 3, '#ffffff', true).line(1, 1, 4, 4, '#b8a0ff').line(14, 1, 11, 4, '#b8a0ff').line(1, 14, 4, 11, '#b8a0ff').line(14, 14, 11, 11, '#b8a0ff'),
+  thunderhead: (p) => { cloud('#7f86a8')(p); p.poly([[9, 8], [5, 12], [8, 12], [7, 16], [11, 11], [8, 11], [11, 8]], '#ffe066'); },
+  banner: (p) => p.line(3, 0, 3, 15, '#a8764a', 2).poly([[4, 1], [14, 2], [11, 5], [14, 9], [4, 9]], '#e0a13c').ell(7.5, 5, 1.6, 1.6, '#fff2c0', true),
+  quick: (p) => { DRAW.arrow(p); p.line(0, 3, 5, 3, '#8affc1').line(0, 6, 4, 6, '#8affc1').line(9, 14, 14, 14, '#8affc1'); },
+  heartseek: (p) => { DRAW.revive(p); p.poly([[8, 14], [1, 7], [1, 3], [5, 1], [8, 4], [11, 1], [15, 3], [15, 7]], '#ff5a7a'); p.line(2, 14, 13, 3, '#fff2c0', 2); },
+  garden: (p) => { p.line(7, 8, 7, 15, '#4f9a48', 2); for (const [x, y] of [[7, 1], [3, 4], [11, 4], [5, 8], [10, 8]]) p.ell(x, y, 2.2, 2.2, '#ff9ac0'); p.ell(7, 5, 2, 2, '#ffe27a', true); },
+  bloom: (p) => { for (let i = 0; i < 6; i++) p.ell(7.5 + Math.cos(i * 1.047) * 4.6, 7.5 + Math.sin(i * 1.047) * 4.6, 2.8, 2.8, i % 2 ? '#8df58f' : '#ff9ac0'); p.ell(7.5, 7.5, 2.6, 2.6, '#fff2b0', true); },
+  meteorite: (p) => p.ell(9, 9, 5.6, 5.6, '#ff7a2c').ell(10, 10, 3, 3, '#ffe27a', true).line(1, 1, 5, 5, '#ff8a3c', 3),
+  rain: (p) => { for (const [x, y] of [[2, 1], [8, 0], [13, 3], [5, 7], [11, 9]]) p.line(x + 1, y, x, y + 5, '#d8a05a').rect(x - 1, y + 4, 3, 2, '#dfe6f0'); },
+  toxic: (p) => { cloud('#a35fd0')(p); for (const x of [3, 7, 11]) p.line(x, 11, x, 14, '#c8f08a', 2); },
+});
+ DRAW.firestorm = DRAW.embers; DRAW.pip = DRAW.fox;
 DRAW.burn = DRAW.fire;
 const CHARM = { shades: DRAW.focus, owlpendant: (p) => p.ell(7.5, 9, 5, 5.6, '#a8764a').ell(5.5, 7, 2, 2, '#ffffff', true).ell(9.5, 7, 2, 2, '#ffffff', true).set(6, 7, '#1b1226').set(9, 7, '#1b1226').rect(7, 9, 2, 1, '#ffb340'), bracelet: (p) => p.ell(7.5, 8, 7, 5.4, '#d8574a').ell(7.5, 8, 4.4, 2.8, null, true), watch: (p) => p.rect(5, 0, 5, 16, '#6a4526').ell(7.5, 8, 5, 5, '#ffd76a').ell(7.5, 8, 3.2, 3.2, '#ffffff', true).line(7, 8, 7, 6, '#1b1226').line(7, 8, 9, 8, '#1b1226'), lens: (p) => p.line(10, 10, 14, 14, '#b98a4a', 3).ell(6.5, 6.5, 6, 6, '#d8a53a').ell(6.5, 6.5, 4, 4, '#c8f0ff', true).set(5, 5, '#ffffff'), buckle: (p) => p.rect(1, 3, 14, 10, '#ffc83a').rect(4, 6, 8, 4, '#6a4526').rect(7, 5, 2, 6, '#fff2c0'), frostheart: (p) => p.poly([[8, 14], [1, 7], [1, 3], [5, 1], [8, 4], [11, 1], [15, 3], [15, 7]], '#8fd8ff').set(4, 4, '#ffffff'), inkstone: (p) => p.poly([[8, 1], [14, 6], [11, 14], [4, 14], [1, 6]], '#4a3a80').line(5, 5, 8, 11, '#b08aff'), crownshard: (p) => p.poly([[1, 13], [1, 3], [5, 8], [8, 1], [11, 8], [15, 3], [15, 13]], '#ffc83a').rect(7, 9, 2, 3, '#5ad0d0') };
 function gearDraw(p, id) {
@@ -68,18 +98,20 @@ function gearDraw(p, id) {
 }
 const urls = new Map();
 const url = (k, draw) => { let u = urls.get(k); if (!u) { const p = new Pix(18, 18).at(1, 1); draw(p); urls.set(k, (u = p.at(0, 0).outline('#120c1e').canvas().toDataURL())); } return u; };
+export const iconUrl = (k) => url(k, DRAW[k] || DRAW.arcane);
 const tag = (u, px, title) => `<img class="ic" alt="" ${title ? `title="${title}"` : ''} src="${u}" style="width:${px}px;height:${px}px">`;
 export const icon = (k, px = 27, title = '') => tag(url(k, DRAW[k] || DRAW.arcane), px, title);
 export const gearIcon = (id, px = 36) => tag(url(`g:${id}`, (p) => gearDraw(p, id)), px);
 export const itemIcon = (id, px = 27) => icon(DRAW[id] ? id : 'bag', px, ITEMS[id]?.name);
 
-const OWN = { bash: 'bash', taunt: 'taunt', oath: 'oath', ironwall: 'shield', payback: 'payback', cleave: 'cleave', haymaker: 'fist', rally: 'atkUp', secondwind: 'heal', focus: 'focus', siphon: 'siphon', meteor: 'meteor', aimed: 'arrow', mend: 'heal', barkskin: 'leaf', volley: 'arrows', hunters: 'mark', heartseeker: 'crit', bloomburst: 'heal', spring: 'revive', tailwind: 'haste', pip: 'fox', lullaby: 'note', defend: 'guard' };
+const OWN = { taunt: 'taunt', oath: 'oath', payback: 'payback', cleave: 'cleave', haymaker: 'fist', rally: 'atkUp', secondwind: 'heal', focus: 'focus', siphon: 'siphon', meteor: 'meteor', aimed: 'arrow', mend: 'heal', barkskin: 'leaf', hunters: 'mark', spring: 'revive', tailwind: 'haste', pip: 'fox', lullaby: 'note', defend: 'guard',
+  shieldslam: 'bash', bash: 'stun', brace: 'counter', ironwall: 'shield', fortress: 'fortress', rampage: 'fury', raggedcut: 'bleed', gogogo: 'haste', banner: 'banner', peptalk: 'talk', together: 'party', earthbreaker: 'earth', fireball: 'meteorite', combust: 'burst', firestorm: 'embers', cloak: 'cloak', frostfire: 'frostfire', blizzard: 'blizzard', icelance: 'lance', flashfreeze: 'frozen', ward: 'ward', zero: 'zero', chain: 'chain', overload: 'charge', ballbolt: 'ballbolt', quicken: 'haste', thunderhead: 'thunderhead', quickdraw: 'quick', rapidfire: 'arrows', volley: 'rain', heartseeker: 'heartseek', garden: 'garden', bloomburst: 'regen', fullbloom: 'bloom', bramble: 'snare', toxic: 'toxic', dawnshot: 'light' };
 const COLOR = { fire: '#ff8a3c', ice: '#7cc8ff', bolt: '#ffe066', arcane: '#c08aff', earth: '#d0a068', nature: '#a878e0', light: '#fff08a' };
 /** How a skill looks in a menu: main icon, small effect icons, hits-everyone flag, accent color, offense or support. */
 export function skillLook(id, heroId) {
   const s = SKILLS[id], ic = id === 'attack' ? { eric: 'sword', shane: 'arcane', melissa: 'arrow' }[heroId] : OWN[id] || { nature: 'poison' }[s.element] || s.element || 'sword';
-  const offense = ['phys', 'shot', 'mag'].includes(s.kind), fx = [...(s.status || []), ...(s.self || [])].map((x) => x.id).filter((x) => x !== ic && !(ic === 'fire' && x === 'burn') && !(ic === 'meteor' && x === 'burn') && x !== 'shield' && x !== 'guard');
-  return { icon: ic, fx: [...new Set(fx)], all: ['enemies', 'allies'].includes(s.target), offense, color: COLOR[s.element] || (s.kind === 'heal' ? '#7ee787' : offense ? '#d8dee9' : s.target.startsWith('enem') ? '#ff8ab0' : '#8fc4ff') };
+  const offense = ['phys', 'shot', 'mag'].includes(s.kind), fx = [...(s.status || []), ...(s.self || []).filter((x) => !STATUS[x.id].field)].map((x) => x.id).filter((x) => x !== ic && !(ic === 'fire' && x === 'burn') && !(ic === 'meteor' && x === 'burn') && x !== 'shield' && x !== 'guard');
+  return { icon: ic, fx: [...new Set(fx)], all: ['enemies', 'allies'].includes(s.target) || !!s.bounce, random: s.target === 'random', offense, color: COLOR[s.element] || (s.kind === 'heal' ? '#7ee787' : offense ? '#d8dee9' : s.target.startsWith('enem') ? '#ff8ab0' : '#8fc4ff') };
 }
 /** Strongest first. What a skill costs is a good stand-in for how strong it is. */
 export const byPower = (a, b) => (SKILLS[b].mp || 0) - (SKILLS[a].mp || 0) || (SKILLS[b].power || 0) - (SKILLS[a].power || 0);
