@@ -108,6 +108,16 @@ export const SKILLS = {
   e_regrow: { name: 'Regrow', kind: 'heal', target: 'self', percent: 0.08, fx: 'heal' },
   e_papercut: { name: 'Thousand Papercuts', kind: 'phys', target: 'enemy', power: 0.6, hits: 3, fx: 'slash' },
   e_breath: { name: 'Frost Breath', kind: 'mag', target: 'enemies', power: 0.95, fx: 'ice', element: 'ice', status: [{ id: 'slow', chance: 0.3, turns: 2 }] },
+  e_sear: { name: 'Searing Bite', kind: 'phys', target: 'enemy', power: 1.05, fx: 'claw', element: 'fire', status: [{ id: 'burn', chance: 0.6, turns: 3 }] },
+  e_firebreath: { name: 'Fire Breath', kind: 'mag', target: 'enemies', power: 0.85, fx: 'fire', element: 'fire', status: [{ id: 'burn', chance: 0.3, turns: 3 }] },
+  e_magma: { name: 'Magma Burst', kind: 'mag', target: 'enemies', power: 0.8, fx: 'meteor', element: 'fire', status: [{ id: 'defDown', chance: 0.3, turns: 2 }] },
+  e_smog: { name: 'Choking Smog', kind: 'mag', target: 'enemies', power: 0.45, fx: 'arcane', element: 'arcane', status: [{ id: 'atkDown', chance: 0.35, turns: 2 }] },
+  e_hammer: { name: 'Hammerfall', kind: 'phys', target: 'enemy', power: 1.5, fx: 'bash', delay: 1.2, status: [{ id: 'defDown', chance: 0.5, turns: 3 }] },
+  e_overheat: { name: 'Overheat', kind: 'buff', target: 'self', fx: 'shout', self: [{ id: 'atkUp', turns: 3 }] },
+  e_lash: { name: 'Coldiron Lash', kind: 'phys', target: 'enemies', power: 0.8, fx: 'slash', status: [{ id: 'slow', chance: 0.3, turns: 2 }] },
+  e_hymn: { name: 'Too Many Voices', kind: 'mag', target: 'enemies', power: 0.85, fx: 'arcane', element: 'arcane', status: [{ id: 'slow', chance: 0.25, turns: 2 }] },
+  e_devour: { name: 'Devour', kind: 'mag', target: 'enemy', power: 1.6, fx: 'arcane', element: 'arcane', status: [{ id: 'atkDown', chance: 0.4, turns: 2 }] },
+  e_cinderstorm: { name: 'Cinderstorm', kind: 'mag', target: 'enemies', power: 1.05, fx: 'meteor', element: 'fire', delay: 1.3, status: [{ id: 'burn', chance: 0.4, turns: 3 }] },
   e_doom: { name: 'Undertow', kind: 'mag', target: 'enemies', power: 1.1, fx: 'water', element: 'water', delay: 1.3 },
 
   // Items used in battle reuse the skill pipeline

@@ -12,6 +12,7 @@ import { battle, scene, updateBattle, drawBattle } from './scenes/battle.js';
 import { title, runTitle, drawTitle, intro } from './scenes/title.js';
 import { openMenu } from './scenes/menu.js';
 import { openMap } from './scenes/map.js';
+import { autos } from './scenes/tale.js';
 import { icon } from './art/icons.js';
 
 fit(); skin(state.opts.style); touchControls(document.body);
@@ -20,12 +21,13 @@ document.querySelectorAll('#pad button').forEach((b) => b.insertAdjacentHTML('af
 input.onAny = unlock;
 input.onPress = (a, rep) => {
   if (ui.handle(a, rep) || rep || !field.on || scene.on || field.locked) return;
-  if (a === 'ok') field.act(); else if (a === 'hop') field.hop(); else if (a === 'map' && !field.move) openMap(); else if ((a === 'menu' || a === 'back') && !field.move) menu();
+  if (a === 'ok') field.act(); else if (a === 'hop') field.hop(); else if (a === 'map' && !field.move) mapKey(); else if ((a === 'menu' || a === 'back') && !field.move) menu();
 };
+async function mapKey() { if (!field.map.delve || (await field.stuck()) === 'map') openMap(); }
 async function menu() { field.locked = true; const r = await openMenu(); field.locked = false; field.sync(); if (r === 'title') { await fade(true); field.on = false; document.getElementById('hud').hidden = true; start(); } }
 
 async function start() {
-  fade(false, 500); const fresh = await runTitle(), g = state.g; await fade(true); await field.enter(g.map, g.x, g.y, g.dir); state.save(); await fade(false, 500); if (g.flags.newTalents) { field.locked = true; await say('', ['Talents have changed! Each sibling now has a web of them, and every ability is learned there.', 'All your talent points are back, plus 2 more each. Open the menu, pick Talents, and either choose a ready-made build or make your own.']); delete g.flags.newTalents; state.save(); field.locked = false; } if (fresh) { field.locked = true; await intro(g.hero); field.locked = false; }
+  fade(false, 500); const fresh = await runTitle(), g = state.g; await fade(true); await field.enter(g.map, g.x, g.y, g.dir); state.save(); await fade(false, 500); if (g.flags.newTalents) { field.locked = true; await say('', ['Talents have changed! Each sibling now has a web of them, and every ability is learned there.', 'All your talent points are back, plus 2 more each. Open the menu, pick Talents, and either choose a ready-made build or make your own.']); delete g.flags.newTalents; state.save(); field.locked = false; } if (fresh) { field.locked = true; await intro(g.hero); field.locked = false; } await autos();
 }
 let then = performance.now();
 function frame(now) {

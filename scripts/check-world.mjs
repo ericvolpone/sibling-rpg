@@ -9,6 +9,8 @@ import { LOADOUT } from '../src/data/heroes.js';
 import { WEBS, BUILDS } from '../src/data/webs.js';
 import { ENEMIES, ENCOUNTERS } from '../src/data/enemies.js';
 import { ITEMS, GEAR } from '../src/data/items.js';
+import { ember, EMBER_PLACES, EMBER_ZONES } from '../src/world/ember.js';
+import { PEOPLE } from '../src/story/ember.js';
 
 let bad = 0; const check = (ok, msg) => { if (!ok) { bad++; console.log('BAD ', msg); } };
 const t0 = performance.now(), m = overworld(); console.log(`world generated in ${(performance.now() - t0).toFixed(0)}ms`);
@@ -34,6 +36,18 @@ const land = [...m.ground].filter((g) => g !== T.DEEP).length, reach = hop.reduc
 console.log(`land ${land} tiles, reachable on foot ${reach} (${(reach / land * 100).toFixed(0)}%), roads ${m.road.reduce((a, b) => a + b, 0)}`);
 check(reach / land > 0.5, 'too much unreachable land');
 
+// Cinderreach: the same promises
+{
+  const e = ember(), p = EMBER_PLACES.cinderhold, o = e.obj.slice(), flat = new Set(['herb', 'pickup', 'fish', 'place']); const free = flood(e, p.x, p.y + 1), hops = flood(e, p.x, p.y + 1, { hop: true, ledge: true });
+  for (const [id, q] of Object.entries(EMBER_PLACES)) check(free[idx(e, q.x, q.y)], `ember: ${id} not walkable`);
+  for (const k of e.entities) if (!flat.has(k.kind)) e.obj[idx(e, k.x, k.y)] = O.SOLID; const s = flood(e, p.x, p.y + 1, { hop: true });
+  for (const k of e.entities) { check(s[idx(e, k.x, k.y)] || Object.values(DIRS).some(([dx, dy]) => inside(e, k.x + dx, k.y + dy) && s[idx(e, k.x + dx, k.y + dy)]), `ember: ${k.kind} ${k.id ?? k.place} blocked`); if (k.loot) check(k.loot[0].startsWith('g:') ? k.loot.every((g) => GEAR[g.slice(2)]) : k.loot[0] === 'gold' || ITEMS[k.loot[0]], `ember: loot ${k.loot}`); if (k.item) check(ITEMS[k.item], `ember: ${k.item}`); }
+  e.obj = o; check(e.entities.length === new Set(e.entities.map((k) => idx(e, k.x, k.y))).size, 'ember: two things on one tile');
+  for (let i = 0; i < e.w * e.h; i++) if (hops[i]) check(free[i] || flood(e, i % e.w, (i / e.w) | 0, { hop: true })[idx(e, p.x, p.y + 1)], `ember: one-way trap at ${i % e.w},${(i / e.w) | 0}`);
+  const dry = [...e.ground].filter((g) => g !== T.LAVA).length, got = hops.reduce((a, b) => a + b, 0); console.log(`Cinderreach: ${e.w}x${e.h}, ${dry} tiles of land, ${(got / dry * 100).toFixed(0)}% reachable, ${e.entities.length} things to find`); check(got / dry > 0.6, 'ember: too much unreachable land');
+  for (const z of EMBER_ZONES.slice(1)) check(ENCOUNTERS[z] && [...e.zone].filter((q, i) => EMBER_ZONES[q] === z && hops[i]).length > 300, `ember: ${z} is tiny or has no monsters`);
+  for (const n of PEOPLE.ember) check(e.entities.some((k) => k.kind === 'npc' && k.npc === n), `ember: ${n.id} was not placed`);
+}
 for (const id of Object.keys(DUNGEONS)) for (const f of [0, 1]) {
   const d = dungeon(id, f), s = flood(d, d.spawn.x, d.spawn.y, { hop: true });
   for (const e of d.entities) check(s[idx(d, e.x, e.y)], `${id}:${f} ${e.kind} unreachable`);

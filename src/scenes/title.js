@@ -18,7 +18,7 @@ export const title = { on: false, t: 0 };
 export async function runTitle() {
   title.on = true; play('title');
   for (;;) {
-    const box = el('div', 'titles'); box.append(el('div', '', '<h1>Sibling<br>RPG</h1><p>Three siblings. One very large map.</p>')); const mid = el('div'); mid.style.cssText = 'width:min(420px,100%)'; box.append(mid, el('div', 'foot', input.touch ? 'Tap to choose' : 'Arrows and Enter, or the mouse')); root.append(box);
+    const box = el('div', 'titles'); box.append(el('div', '', '<h1>Sibling<br>RPG</h1><p>Three siblings. Two campaigns. One very smug wizard.</p>')); const mid = el('div'); mid.style.cssText = 'width:min(420px,100%)'; box.append(mid, el('div', 'foot', input.touch ? 'Tap to choose' : 'Arrows and Enter, or the mouse')); root.append(box);
     const S = slots(), any = S.some(Boolean), latest = S.reduce((b, s, i) => (s && (b < 0 || s.at > S[b].at) ? i : b), -1);
     const v = await list([...(any ? [{ label: 'Continue', value: 'cont', right: `${HEROES[S[latest].hero].name} Lv${S[latest].party[0].lvl}` }, { label: 'Load game', value: 'load' }] : []), { label: 'New game', value: 'new' }, { label: 'Settings', value: 'set' }], { parent: mid, cancel: false }); box.remove();
     if (v === 'cont') { load(latest); return end(false); }

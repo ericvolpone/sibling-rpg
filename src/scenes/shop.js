@@ -5,6 +5,7 @@ import { ITEMS, GEAR } from '../data/items.js';
 import { HEROES, STAT_NAMES } from '../data/heroes.js';
 import { list, ask, say, toast, fade, wait, el, root, esc, chips } from '../ui/ui.js';
 import { sfx } from '../core/audio.js';
+import { EMBER_PLACES } from '../world/ember.js';
 import { icon, gearIcon, itemIcon } from '../art/icons.js';
 
 export async function rest(name, price, camp) {
@@ -13,7 +14,7 @@ export async function rest(name, price, camp) {
     if (g.gold < price) return say(name, 'Oh, dear. You’re a little short. Come back when you’ve found some coins, or try a campfire. Those are free.');
     g.gold -= price;
   }
-  await fade(true, 500); sfx('heal'); heal(g.party); if (!camp && g.map !== 'world') g.last = g.map; save(); await wait(700); await fade(false, 500); toast('HP and MP fully restored. Game saved.', 'big');
+  await fade(true, 500); sfx('heal'); heal(g.party); if (!camp && !['world', 'ember'].includes(g.map) && !g.map.includes(':')) g.last = g.map; save(); await wait(700); await fade(false, 500); toast('HP and MP fully restored. Game saved.', 'big');
 }
 
 export const modText = (mods) => Object.entries(mods).map(([k, v]) => `${{ atk: 'Attack', matk: 'Magic' }[k] || STAT_NAMES[k]} +${v}`).join(', ');
@@ -38,7 +39,8 @@ const half = (p) => Math.floor(p / 2);
 const wearers = (k) => g.party.filter((m) => !GEAR[k].who || m.id === GEAR[k].who);
 /** In the bag, and worse than what everyone who could use it already wears. */
 const outgrown = () => g.bag.filter((k) => GEAR[k].who && wearers(k).length && wearers(k).every((m) => worth(m.id, k) <= worth(m.id, m.gear[GEAR[k].slot])));
-const stockTier = () => Math.min(4, g.party.length + (g.flags.swim ? 1 : 0) + (g.flags.boss_shrine ? 1 : 0));
+const ember = () => !!EMBER_PLACES[g.map];
+const stockTier = () => ember() ? (['egg', 'climb', 'done'].includes(g.tale?.beat) || g.tale?.runs ? 6 : 5) : Math.min(4, g.party.length + (g.flags.swim ? 1 : 0) + (g.flags.boss_shrine ? 1 : 0));
 
 export async function shop(name) {
   const box = el('div', 'full'); const side = el('div', 'side'), main = el('div', 'win main'), purse = el('div', 'win'); box.append(side, main); side.append(purse); root.append(box);
@@ -50,7 +52,7 @@ export async function shop(name) {
     for (;;) {
       const filters = mode === 0 ? [] : mode === 1 ? ['All', ...g.party.map((m) => HEROES[m.id].name), 'Charms'] : ['Gear', 'Items'], ref = {}, foot = el('div', 'foot'); let items;
       main.innerHTML = `<h2>${['Items', 'Gear', 'Sell'][mode]} <span class="gold" style="float:right;margin-right:44px;font-size:22px">${g.gold}g</span></h2>`; if (filters.length) main.append(chips(filters, f, (i) => { f = i; at = 0; armed = undefined; ref.done('turn'); }));
-      if (mode === 0) items = Object.entries(ITEMS).filter(([k, i]) => i.price && !['minnow', 'trout', 'goldfin'].includes(k) && (i.tier || 0) <= stockTier()).sort(([a], [b]) => itemOrder(a, b)).map(([k, i]) => ({ value: k, price: i.price, act: `Buy ${i.price}g`, desc: `<b class="gold">${i.name}</b> ${i.desc}`, html: `${itemIcon(k, 30)}<span>${i.name}<small>${g.items[k] ? `You have ${g.items[k]}` : 'None in your bag'}</small></span><em>${i.price}g</em>` }));
+      if (mode === 0) items = Object.entries(ITEMS).filter(([k, i]) => i.price && !['minnow', 'trout', 'goldfin'].includes(k) && (!i.camp || ember()) && (i.tier || 0) <= stockTier()).sort(([a], [b]) => itemOrder(a, b)).map(([k, i]) => ({ value: k, price: i.price, act: `Buy ${i.price}g`, desc: `<b class="gold">${i.name}</b> ${i.desc}`, html: `${itemIcon(k, 30)}<span>${i.name}<small>${g.items[k] ? `You have ${g.items[k]}` : 'None in your bag'}</small></span><em>${i.price}g</em>` }));
       else if (mode === 1) items = Object.entries(GEAR).filter(([, q]) => q.tier <= stockTier() && q.tier >= Math.max(1, stockTier() - 1) && (q.who ? g.party.some((m) => m.id === q.who) : q.price < 600)).filter(([, q]) => !f || (f === filters.length - 1 ? !q.who : q.who === g.party[f - 1].id)).map(([k]) => k).sort(gearOrder).map((k) => { const q = GEAR[k], w = wearers(k), worn = g.party.some((m) => m.gear[q.slot] === k), own = worn || g.bag.includes(k); return { value: k, price: q.price, act: `Buy ${q.price}g`, desc: gearDesc(k), html: `${gearIcon(k, 32)}<span>${q.name}<small>${q.who ? HEROES[q.who].name : 'Anyone'}${own ? ` · <i class="gold">${worn ? 'worn' : 'in your bag'}</i>` : ''}</small></span><em>${q.who && !worn ? `${delta(w[0], k)}<br>` : ''}${q.price}g</em>` }; });
       else if (f === 0) items = [...new Set(g.bag)].sort(gearOrder).map((k) => { const n = g.bag.filter((x) => x === k).length, q = GEAR[k], w = wearers(k); return { value: `g:${k}`, act: `Sell ${half(q.price)}g`, desc: gearDesc(k), html: `${gearIcon(k, 32)}<span>${q.name}${n > 1 ? ` ×${n}` : ''}<small>${q.who ? HEROES[q.who].name : 'Anyone'}</small></span><em>${q.who && w.length ? `${delta(w[0], k)}<br>` : ''}${half(q.price)}g</em>` }; });
       else items = Object.keys(g.items).filter((k) => ITEMS[k].price).sort(itemOrder).map((k) => ({ value: k, act: `Sell ${half(ITEMS[k].price)}g`, desc: `<b class="gold">${ITEMS[k].name}</b> ${ITEMS[k].desc}`, html: `${itemIcon(k, 30)}<span>${ITEMS[k].name}<small>You have ${g.items[k]}</small></span><em>${half(ITEMS[k].price)}g</em>` }));

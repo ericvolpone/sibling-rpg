@@ -1,3 +1,5 @@
+import { objective } from '../story/ember.js';
+import { EMBER_LEVEL } from './heroes.js';
 /**
  * Quests. obj types: boss (flag), item (carry n), kill (n of enemy), deliver (talk to an NPC).
  * Each sibling's quest has two versions: `home` (you started as them) and the default (you're recruiting them).
@@ -62,7 +64,7 @@ export const QUESTS = {
     locked: ['Welcome to Crossways! All roads lead here. We checked.', 'See the island out on the lake? There’s a shrine on it. Lights at night, singing, the works. Shame nobody can swim that deep.'],
     offer: ['You can swim! Then you can reach the shrine. Something under it woke up. It wears a crown and it’s raising the water a little more each night.', 'If the lake rises, Crossways goes first. Please. Swim out east from the shore and put it back to sleep.', 'Be at your best. I’d want to be level 17 or so. I’d also want to be somebody else.'],
     active: ['The shrine’s on the island in the lake. Swim straight out from the eastern shore.'],
-    done: ['The lake’s gone still. I can see the bottom! There’s SO much junk down there!', 'You three saved Crossways. And, geographically speaking, everyone. There’ll be a statue. Eric, we’ll do the beard justice.'],
+    done: ['The lake’s gone still. I can see the bottom! There’s SO much junk down there!', 'You three saved Crossways. And, geographically speaking, everyone. There’ll be a statue. Eric, we’ll do the beard justice.', 'Oh, and somebody’s been asking for you. By the market. Their cloak’s on fire, a bit.'],
   },
 
   q_wolves: { name: 'Teeth in the Hills', zone: 'highlands', obj: { type: 'kill', enemy: 'wolf', n: 5, text: 'Drive off Greyback Wolves' }, reward: { gold: 100, xp: 0.5, items: { potion: 2 } },
@@ -100,6 +102,13 @@ export function questProgress(id, g) {
 }
 export const questReady = (id, g) => { const [a, b] = questProgress(id, g); return g.quests[id] === 'active' && a >= b; };
 
+/** Campaign two's line in the tracker, once campaign one is won. */
+export function taleStep(g) {
+  if (g.quests.q_king !== 'done') return null; const s = g.tale, low = Math.min(...g.party.map((m) => m.lvl));
+  if (!s?.met) return { main: true, name: 'A Smoking Cloak', text: 'A stranger named Sable is looking for you in Crossways.', mark: 'crossways' };
+  if (!s.arrived) return low < EMBER_LEVEL ? { main: true, name: 'The Road to Cinderreach', text: `Get everyone to level ${EMBER_LEVEL} (lowest: ${low}). Sable’s embers can help, in Crossways.`, mark: 'crossways' } : { main: true, name: 'The Road to Cinderreach', text: 'You’re ready. Talk to Sable in Crossways.', mark: 'crossways' };
+  const o = objective(s); return o && { main: true, tale: true, name: o.name, text: o.text, marks: o.at };
+}
 /** What to do next, for the tracker: [{id, text, ready}] with the main thread first. */
 export function tracker(g) {
   const out = [];
@@ -117,5 +126,6 @@ export function tracker(g) {
     if (g.party.length === 3 && !g.quests.q_tide) out.push({ main: true, name: 'Learn to swim', text: 'Find Captain Marnie in Saltwick, east.', mark: 'saltwick' });
     if (g.flags.swim && !g.quests.q_king) out.push({ main: true, name: 'The island in the lake', text: 'Talk to Mayor Odalys in Crossways.', mark: 'crossways' });
   }
+  const t = taleStep(g); if (t) out.unshift(t);
   return out.sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0));
 }

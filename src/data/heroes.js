@@ -27,7 +27,7 @@ export const HEROES = {
 };
 
 export const HERO_IDS = Object.keys(HEROES);
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 40, EMBER_LEVEL = 30; // Cinderreach opens at 30
 export const xpNeed = (lvl) => Math.round(14 + 17 * Math.pow(lvl, 1.65));
 
 /** Talent points can also train a stat: flat gain per point, up to TRAIN_MAX points each. */

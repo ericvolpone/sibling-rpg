@@ -26,7 +26,7 @@ function fight(party, enemies, items) {
   }
   b.commit(); return b;
 }
-const [part = 'all'] = [process.argv[2]], N = 250; let bad = 0;
+const [part = 'all'] = [process.argv[2]], N = part.startsWith('ember') ? 120 : 250; let bad = 0;
 /** Random fights: how many in a row can a party survive on MP and herbs alone? */
 function gauntlet(label, ids, lvl, tier, zone, zl, min, plan) {
   let runs = 0, first = 0, turns = 0, fights = 0;
@@ -38,12 +38,13 @@ function gauntlet(label, ids, lvl, tier, zone, zl, min, plan) {
   const avg = runs / N, w = first / N, ok = w >= 0.95 && avg >= min; if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'BAD '} ${label.padEnd(34)} first fight ${(w * 100).toFixed(0)}%  avg streak ${avg.toFixed(1)}  turns/fight ${(turns / fights).toFixed(1)}`);
 }
-function boss(label, ids, lvl, tier, id, bl, lo, hi = 0.99, plan = undefined) {
+function boss(label, ids, lvl, tier, id, bl, lo, hi = 0.99, plan = undefined, bag = undefined) {
   let w = 0, t = 0;
-  for (let i = 0; i < N; i++) { const b = fight(build(ids, lvl, tier, plan), [makeEnemy(id, bl, ids.length)], { potion: 4, ...(ids.length > 1 ? { salts: 2, hipotion: lvl > 8 ? 4 : 0 } : {}) }); if (b.over === 'win') w++; t += b.turns; }
+  for (let i = 0; i < N; i++) { const b = fight(build(ids, lvl, tier, plan), [id].flat().map((k) => makeEnemy(k, bl, ids.length)), bag ? { ...bag } : { potion: 4, ...(ids.length > 1 ? { salts: 2, hipotion: lvl > 8 ? 4 : 0 } : {}) }); if (b.over === 'win') w++; t += b.turns; }
   const r = w / N, ok = r >= lo && r <= hi; if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'BAD '} ${label.padEnd(34)} win ${(r * 100).toFixed(0)}%  turns ${(t / N).toFixed(1)}`);
 }
+if (process.env.TUNE) { const { TUNE } = await import('../src/core/battle.js'); Object.assign(TUNE, JSON.parse(process.env.TUNE)); }
 const E = ['eric'], S = ['shane'], M = ['melissa'], ALL = ['eric', 'shane', 'melissa'];
 const story = () => {
 gauntlet('Eric L1 home', E, 1, 0, 'highlands', 1, 3);
@@ -81,5 +82,16 @@ const builds = () => {
     boss(`${b.name}: L18 vs King`, ALL, 18, 3, 'drownedking', 19, 0.5, 1, { ...mates, [id]: b.name });
   }
 };
-if (part !== 'builds') story(); if (part !== 'story') builds();
+/** Cinderreach, 30 to 40. `half` runs the odd or even lines so two copies can share the work. */
+const ember = (half) => {
+  const bag = { megapotion: 5, salts: 3, hiether: 2 }, plans = [undefined, { eric: 'The Captain', shane: 'Pyromancer', melissa: 'Field Medic' }]; let k = 0; const turn = () => half === undefined || k++ % 2 === half;
+  for (const [l, tier, z, zl] of [[30, 4, 'ashfields', 30], [30, 4, 'slag', 31], [32, 5, 'glasswood', 31], [33, 5, 'vents', 33], [35, 5, 'forge', 35], [36, 5, 'slaglands', 34], [38, 6, 'scorch', 37], [38, 6, 'caldera', 38]]) if (turn()) gauntlet(`Trio L${l} ${z}`, ALL, l, tier, z, zl, 3, plans[1]);
+  for (const [l, tier, id, bl] of [[31, 4, 'furnacehound', 32], [33, 5, 'choirmaster', 34], [35, 5, ['ironhammer', 'irontongs'], 35], [36, 5, 'oule', 36], [36, 5, 'mothersreach', 36], [38, 6, 'clinker', 38], [38, 6, 'tideremnant', 38], [38, 6, ['pilgrim', 'pilgrim'], 38], [39, 6, 'holtchain', 40], [39, 6, 'ouleunburnt', 40], [39, 6, 'hollowflame', 40], [39, 6, 'ashmother', 40]]) for (const [n, p] of [['random', plans[0]], ['builds', plans[1]]]) if (turn()) boss(`L${l} vs ${[id].flat()[0]} ${bl} (${n})`, ALL, l, tier, id, bl, 0.55, 0.99, p, bag);
+};
+/** All twelve builds against the last boss. */
+const emberBuilds = () => { const mates = { eric: 'The Captain', shane: 'Pyromancer', melissa: 'Field Medic' }; for (const [id, list] of Object.entries(BUILDS)) for (const b of list) boss(`${b.name}: L39 vs Ashmother`, ALL, 39, 6, 'ashmother', 40, 0.5, 1, { ...mates, [id]: b.name }, { megapotion: 5, salts: 3, hiether: 2 }); };
+/** Sable's embers: the catch-up fights that carry a finished save from about 18 to 30, in the gear campaign one leaves you with. */
+const trials = () => { for (const [l, id] of [[18, 'gravelmaw'], [20, 'briarqueen'], [22, 'paperwarden'], [24, 'barnaclejaw'], [27, 'rimewyrm'], [29, 'drownedking']]) boss(`Ember L${l} vs ${id}`, ALL, l, l < 22 ? 3 : 4, id, l, 0.6, 1); for (const [l, z] of [[19, 'quarry'], [22, 'sea'], [25, 'thornroot'], [29, 'shrine']]) gauntlet(`Ember L${l} ${z}`, ALL, l, l < 22 ? 3 : 4, z, l, 2); };
+const parts = { trials, story, builds, ember0: () => ember(0), ember1: () => ember(1), ember2: emberBuilds };
+for (const [k, f] of Object.entries(parts)) if (part === 'all' || part === k) f();
 if (bad) { console.log(`${bad} balance checks out of range`); process.exit(1); }

@@ -41,7 +41,7 @@ async function finish(id) {
     const m = recruit(q.recruit), H = HEROES[q.recruit]; sfx('join'); banner(`${H.name} joined the party!`, `${H.role} · Level ${m.lvl}`);
     await say('', [`${H.name}, ${H.title}, joins you at level ${m.lvl}${m.tp ? ` with ${m.tp} talent points to spend` : ''}.`, g.party.length === 3 ? 'All three siblings are back together. The world just got a little less dangerous, and a lot louder.' : 'Two down, one to go.']);
   }
-  if (id === 'q_king') await say('', ['The water settles. The bells in Crossways ring until somebody asks them to stop.', 'Eric, Shane and Melissa: thank you for playing. The world is still open. There are fish to catch, and wyrms to bother.']);
+  if (id === 'q_king') await say('', ['The water settles. The bells in Crossways ring until somebody asks them to stop.', 'Eric, Shane and Melissa: thank you for playing. That’s the end of the first campaign.', 'It isn’t the end of the story. Someone in Crossways has come a very long way to find you.']);
 }
 
 export function announce(res) {

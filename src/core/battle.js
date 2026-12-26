@@ -9,14 +9,17 @@ import { ITEMS } from '../data/items.js';
 import { statsOf, skillsOf, modsOf } from './party.js';
 import { clamp } from './rng.js';
 
+/** Past level 20 heroes' gear and talents compound, so monsters grow a little faster too. Values are the extra at level 40. */
+export const TUNE = { hp: 0.15, atk: 1.3, bhp: 0.15, batk: 0.7 };
 export function makeEnemy(id, lvl, partySize = 1) {
   const t = ENEMIES[id], g = lvl - 1;
   // bosses are built for a full party: soften for one or two heroes
   const hpk = t.boss ? [0, 1.05, 1.35, 1.95][partySize] : [0, 0.85, 1, 1.12][partySize];
   const atkk = (t.boss ? [0, 1.55, 2.6, 2.5] : [0, 0.86, 0.98, 1.1])[partySize];
+  const late = Math.max(0, lvl - 20) / 20, hl = 1 + late * (t.boss ? TUNE.bhp : TUNE.hp), al = 1 + late * (t.boss ? TUNE.batk : TUNE.atk);
   const s = {
-    hp: Math.round((21 + 10.5 * g) * t.m.hp * hpk), mp: 999,
-    str: Math.round((11 + 2.7 * g) * t.m.atk * atkk), mag: Math.round((11 + 2.7 * g) * t.m.mag * atkk),
+    hp: Math.round((21 + 10.5 * g) * t.m.hp * hpk * hl), mp: 999,
+    str: Math.round((11 + 2.7 * g) * t.m.atk * atkk * al), mag: Math.round((11 + 2.7 * g) * t.m.mag * atkk * al),
     def: Math.round((8 + 2 * g) * t.m.def), res: Math.round((8 + 2 * g) * t.m.res),
     spd: Math.round((8.5 + 0.55 * g) * t.m.spd), atk: 0, matk: 0, crit: 0.04,
   };

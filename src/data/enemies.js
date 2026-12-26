@@ -27,6 +27,19 @@ export const ENEMIES = {
   icegolem: e('Glacier Golem', 'golem', { hp: 1.6, atk: 1.25, mag: 0.8, def: 1.5, res: 0.9, spd: 0.65 }, { hue: 'ice', xp: 1.5, weak: ['fire'], resist: ['ice', 'water'], skills: [['e_slam', 1], ['e_ice', 0.6]], drop: ['hipotion', 0.15] }),
   skeleton: e('Tidebound Knight', 'skeleton', { hp: 1.25, atk: 1.25, mag: 0.8, def: 1.25, res: 0.9, spd: 0.95 }, { xp: 1.2, weak: ['light', 'fire'], resist: ['ice'], skills: [['e_slam', 0.8]], drop: ['salts', 0.08] }),
 
+  // Cinderreach
+  cinderslime: e('Cinderslime', 'slime', { hp: 0.95, atk: 0.95, mag: 1, def: 0.9, res: 0.9, spd: 0.85 }, { hue: 'fire', weak: ['water', 'ice'], resist: ['fire'], skills: [['e_ember', 1.4]], drop: ['emberbloom', 0.2] }),
+  emberwolf: e('Emberwolf', 'wolf', { hp: 1.05, atk: 1.18, mag: 0.9, def: 0.95, res: 0.95, spd: 1.25 }, { hue: 'fire', weak: ['water', 'ice'], resist: ['fire'], skills: [['e_bite', 1.5], ['e_howl', 0.4], ['e_sear', 0.8]], drop: ['emberbloom', 0.15] }),
+  salamander: e('Salamander', 'salamander', { hp: 1.1, atk: 1.12, mag: 1.12, def: 1, res: 1, spd: 1.1 }, { weak: ['water', 'ice'], resist: ['fire'], skills: [['e_sear', 1.2], ['e_firebreath', 0.6]], drop: ['megapotion', 0.08] }),
+  sootimp: e('Soot Imp', 'imp', { hp: 0.8, atk: 1, mag: 1.2, def: 0.85, res: 1.1, spd: 1.35 }, { weak: ['light', 'water'], resist: ['fire'], skills: [['e_ember', 1.4], ['e_smog', 0.7], ['e_steal', 0.5]], drop: ['hiether', 0.08] }),
+  glasscrab: e('Glassback Crab', 'crab', { hp: 1.1, atk: 1.15, mag: 0.7, def: 1.65, res: 0.75, spd: 0.8 }, { hue: 'glass', weak: ['bolt', 'ice'], resist: ['fire'], skills: [['e_harden', 0.5], ['e_bite', 1]], drop: ['megapotion', 0.08] }),
+  ashcrow: e('Ashcrow', 'hawk', { hp: 0.85, atk: 1.15, mag: 0.8, def: 0.8, res: 0.9, spd: 1.5 }, { hue: 'ash', weak: ['bolt', 'light'], skills: [['e_bite', 1], ['e_smog', 0.4]], drop: ['emberbloom', 0.12] }),
+  lavagolem: e('Lava Golem', 'golem', { hp: 1.5, atk: 1.25, mag: 0.9, def: 1.5, res: 0.8, spd: 0.65 }, { hue: 'fire', xp: 1.5, weak: ['water', 'ice'], resist: ['fire', 'earth'], skills: [['e_slam', 1], ['e_sear', 0.6]], drop: ['megapotion', 0.12] }),
+  ashwraith: e('Ash Wraith', 'ghost', { hp: 0.9, atk: 0.8, mag: 1.2, def: 1.3, res: 0.95, spd: 1.1 }, { hue: 'ash', weak: ['light', 'water'], resist: ['fire'], skills: [['e_curse', 1.2], ['e_smog', 0.8]], drop: ['hiether', 0.1] }),
+  ventwisp: e('Vent Wisp', 'wisp', { hp: 0.75, atk: 0.6, mag: 1.25, def: 1.1, res: 1.2, spd: 1.25 }, { hue: 'ash', weak: ['ice', 'light'], skills: [['e_zap', 1], ['e_ember', 1]], drop: ['hiether', 0.1] }),
+  guardsman: e('Cinderguard', 'bandit', { hp: 1.15, atk: 1.12, mag: 0.8, def: 1.15, res: 1, spd: 1.05 }, { hue: 'red', gold: 1.5, skills: [['e_slam', 0.8], ['e_howl', 0.4]], drop: ['megapotion', 0.1] }),
+  automaton: e('Forge Automaton', 'automaton', { hp: 1.3, atk: 1.2, mag: 0.8, def: 1.45, res: 0.85, spd: 0.8 }, { xp: 1.3, gold: 1.4, weak: ['bolt', 'water'], resist: ['fire', 'nature'], skills: [['e_hammer', 1.1], ['e_overheat', 0.5]], drop: ['megapotion', 0.1] }),
+
   // Bosses. `solo` scales how much they soften for a party of one or two.
   gravelmaw: e('Gravelmaw', 'gravelmaw', { hp: 5, atk: 1.1, mag: 0.7, def: 1.25, res: 0.8, spd: 0.8 }, { boss: true, xp: 6, gold: 8, weak: ['ice', 'water'], resist: ['fire', 'bolt'], skills: [['e_slam', 1.2], ['e_quake', 1.2], ['e_harden', 0.4]] }),
   briarqueen: e('Briar Queen', 'briarqueen', { hp: 5, atk: 1.18, mag: 1.18, def: 1, res: 1, spd: 0.95 }, { boss: true, xp: 6, gold: 8, weak: ['fire', 'ice'], resist: ['nature', 'water'], skills: [['e_thorns', 1.3], ['e_spore', 0.8], ['e_regrow', 0.5]] }),
@@ -34,6 +47,19 @@ export const ENEMIES = {
   barnaclejaw: e('Old Barnaclejaw', 'barnaclejaw', { hp: 7, atk: 1.5, mag: 1.3, def: 1.45, res: 0.85, spd: 0.8 }, { boss: true, xp: 8, gold: 10, weak: ['bolt', 'ice'], resist: ['water'], skills: [['e_slam', 1.2], ['e_wave', 1.3], ['e_harden', 0.4]] }),
   rimewyrm: e('Rime Wyrm', 'rimewyrm', { hp: 8, atk: 1.2, mag: 1.2, def: 1.15, res: 1.15, spd: 1.1 }, { boss: true, xp: 10, gold: 12, weak: ['fire'], resist: ['ice', 'water'], skills: [['e_breath', 1.4], ['e_bite', 1.2]] }),
   drownedking: e('The Drowned King', 'drownedking', { hp: 10, atk: 1.25, mag: 1.2, def: 1.2, res: 1.15, spd: 1.05 }, { boss: true, xp: 14, gold: 20, weak: ['light', 'bolt'], resist: ['water', 'ice'], skills: [['e_slam', 1], ['e_doom', 1], ['e_curse', 0.8], ['e_wave', 0.8]] }),
+  furnacehound: e('The Furnace Hound', 'furnacehound', { hp: 7, atk: 1.2, mag: 1.15, def: 1.05, res: 1, spd: 1.2 }, { boss: true, xp: 9, gold: 8, weak: ['water', 'ice'], resist: ['fire'], skills: [['e_bite', 1.2], ['e_firebreath', 1], ['e_howl', 0.4], ['e_sear', 1]] }),
+  choirmaster: e('The Choirmaster', 'choirmaster', { hp: 6.6, atk: 1, mag: 1.2, def: 1.1, res: 1.2, spd: 1.1 }, { boss: true, xp: 9, gold: 8, weak: ['ice', 'light'], resist: ['fire', 'arcane'], skills: [['e_hymn', 1.3], ['e_smog', 0.8], ['e_curse', 0.8]] }),
+  ironhammer: e('Hammer', 'automaton', { hp: 3.7, atk: 1, mag: 0.8, def: 1.3, res: 0.9, spd: 0.85 }, { boss: true, big: true, xp: 5, gold: 5, weak: ['bolt', 'water'], resist: ['fire', 'nature'], skills: [['e_hammer', 1.3], ['e_overheat', 0.4]] }),
+  irontongs: e('Tongs', 'automaton', { hp: 3.3, atk: 0.9, mag: 1.08, def: 1.2, res: 1, spd: 1.05 }, { boss: true, big: true, hue: 'ice', xp: 5, gold: 5, weak: ['bolt', 'water'], resist: ['fire', 'nature'], skills: [['e_zap', 1.2], ['e_lash', 1]] }),
+  oule: e('Brannoch Oule', 'oule', { hp: 7.6, atk: 1.15, mag: 1.1, def: 1.25, res: 1, spd: 0.95 }, { boss: true, xp: 10, gold: 14, weak: ['bolt', 'water'], resist: ['fire'], skills: [['e_hammer', 1.2], ['e_firebreath', 0.9], ['e_overheat', 0.5], ['e_magma', 0.7]] }),
+  mothersreach: e('The Mother’s Reach', 'mothersreach', { hp: 7.4, atk: 1.15, mag: 1.2, def: 1, res: 1.15, spd: 1.05 }, { boss: true, xp: 10, gold: 10, weak: ['water', 'ice'], resist: ['fire'], skills: [['e_slam', 1.1], ['e_magma', 1], ['e_sear', 0.8]] }),
+  clinker: e('Old Clinker', 'gravelmaw', { hp: 7.2, atk: 1.6, mag: 0.9, def: 1.4, res: 0.85, spd: 0.8 }, { boss: true, hue: 'fire', xp: 7, gold: 8, weak: ['water', 'ice'], resist: ['fire', 'bolt', 'earth'], skills: [['e_slam', 1.2], ['e_quake', 1], ['e_harden', 0.4]] }),
+  tideremnant: e('The Tide’s Memory', 'drownedking', { hp: 6.4, atk: 1.05, mag: 1.12, def: 1.1, res: 1.1, spd: 1.05 }, { boss: true, hue: 'ice', xp: 7, gold: 8, weak: ['bolt', 'light', 'fire'], resist: ['water', 'ice'], skills: [['e_doom', 1], ['e_wave', 1], ['e_curse', 0.7]] }),
+  pilgrim: e('Burning Pilgrim', 'choirmaster', { hp: 3.4, atk: 0.8, mag: 0.85, def: 1.1, res: 1.1, spd: 1 }, { boss: true, big: true, hue: 'fire', xp: 4.5, gold: 5, weak: ['water', 'ice'], resist: ['fire'], skills: [['e_sear', 1.2], ['e_hymn', 0.7], ['e_regrow', 0.2]] }),
+  holtchain: e('Warden Holt, Chainbearer', 'holtchain', { hp: 9, atk: 1.22, mag: 0.9, def: 1.35, res: 1.1, spd: 1 }, { boss: true, xp: 14, gold: 14, weak: ['bolt', 'arcane'], resist: ['fire', 'ice'], skills: [['e_lash', 1.4], ['e_hammer', 1], ['e_harden', 0.4], ['e_howl', 0.4]] }),
+  ouleunburnt: e('Oule Unburnt', 'oule', { hp: 9.4, atk: 1.18, mag: 1.18, def: 1.2, res: 1.05, spd: 1.05 }, { boss: true, hue: 'white', xp: 14, gold: 18, weak: ['bolt', 'water'], resist: ['fire', 'earth'], skills: [['e_magma', 1], ['e_hammer', 1.1], ['e_firebreath', 0.8], ['e_overheat', 0.5]] }),
+  hollowflame: e('The Hollow Flame', 'hollowflame', { hp: 9.4, atk: 1.1, mag: 1.25, def: 1.05, res: 1.25, spd: 1.1 }, { boss: true, xp: 14, gold: 14, weak: ['light', 'water'], resist: ['fire', 'arcane'], skills: [['e_devour', 1], ['e_magma', 1], ['e_curse', 0.8], ['e_smog', 0.5]] }),
+  ashmother: e('The Ashmother', 'ashmother', { hp: 9.8, atk: 1.1, mag: 1.1, def: 1.2, res: 1.2, spd: 1 }, { boss: true, xp: 16, gold: 16, weak: ['water', 'ice'], resist: ['fire', 'earth'], skills: [['e_cinderstorm', 1], ['e_firebreath', 0.9], ['e_slam', 1], ['e_bite', 0.7], ['e_overheat', 0.3]] }),
 };
 
 export const ENCOUNTERS = {
@@ -51,4 +77,12 @@ export const ENCOUNTERS = {
   grotto: ['crab', 'jelly', 'bat', 'fishman'],
   frostpeak: ['snowwolf', 'iceling', 'icegolem'],
   shrine: ['fishman', 'ghost', 'skeleton'],
+  ashfields: ['cinderslime', 'emberwolf', 'ashcrow', 'salamander'],
+  glasswood: ['glasscrab', 'ventwisp', 'ashcrow', 'ashwraith'],
+  slaglands: ['salamander', 'lavagolem', 'sootimp', 'emberwolf'],
+  scorch: ['salamander', 'lavagolem', 'ashwraith', 'emberwolf'],
+  slag: ['cinderslime', 'lavagolem', 'sootimp'],
+  vents: ['ventwisp', 'ashwraith', 'sootimp'],
+  forge: ['automaton', 'sootimp', 'cinderslime'],
+  caldera: ['salamander', 'lavagolem', 'ashwraith'],
 };

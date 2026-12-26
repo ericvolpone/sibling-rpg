@@ -11,6 +11,10 @@ import { ENCOUNTERS } from './data/enemies.js';
 import { dungeon } from './world/dungeon.js';
 import { canStep, canHop, DIRS, idx } from './world/tiles.js';
 import { PLACES, ZONES } from './world/overworld.js';
+import { delve, isDelve } from './world/delves.js';
+import * as tale from './scenes/tale.js';
+import { SCENES, PEOPLE, objective } from './story/ember.js';
+import { ALL_PLACES } from './world/worlds.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = async (code, ms = 40) => { dispatchEvent(new KeyboardEvent('keydown', { code })); await wait(ms); dispatchEvent(new KeyboardEvent('keyup', { code })); await wait(60); };
 window.dev = {
@@ -18,7 +22,7 @@ window.dev = {
   async start(hero = 0) { await wait(900); const has = document.querySelector('.titles .item span')?.textContent; if (has !== 'New game') { for (let i = 0; i < 3; i++) localStorage.removeItem(`sibling-rpg:slot${i}`); location.reload(); return 'reloaded'; } await key('Enter'); await wait(200); for (let i = 0; i < hero; i++) await key('ArrowRight'); await key('Enter'); await wait(2200); await this.skip(); return state.g.hero; },
   async skip(n = 40) { for (let i = 0; i < n && ui.busy; i++) await key('Enter'); },
   party(lvl = 10, tier = 2, ids = ['eric', 'shane', 'melissa']) { state.g.party = ids.sort((a, b) => (b === state.g.hero) - (a === state.g.hero)).map((id) => { const m = newMember(id, lvl); for (const [k, v] of Object.entries(GEAR)) if (v.who === id && v.tier === tier) m.gear[v.slot] = k; return m; }); heal(state.g.party); field.sync(); },
-  async go(id, x, y) { const d = id.includes(':') ? dungeon(...id.split(':').map((v, i) => (i ? +v : v))) : null; await field.enter(id, x ?? d?.spawn.x ?? 16, y ?? d?.spawn.y ?? 17, 'down'); await fade(false, 10); },
+  async go(id, x, y) { const d = isDelve(id) ? delve(id) : id.includes(':') ? dungeon(...id.split(':').map((v, i) => (i ? +v : v))) : null; await field.enter(id, x ?? d?.spawn.x ?? 16, y ?? d?.spawn.y ?? 17, 'down'); await fade(false, 10); },
   boss: (id, lvl) => { field.fight([makeEnemy(id, lvl, state.g.party.length)], { boss: true }); }, fight: (z, lvl) => { field.fight(rollGroup(ENCOUNTERS[z], lvl, state.g.party.length)); },
 };
 
@@ -61,4 +65,50 @@ Object.assign(window.dev, {
   },
   async visit_out() { const M = field.map; await this.walk(16, M.h - 1); field.step('down'); await wait(900); await this.idle(); },
   play(ids = [`q_${state.g.hero}`, ...['q_eric', 'q_shane', 'q_melissa'].filter((q) => q !== `q_${state.g.hero}`)]) { this.log = []; this.bot(); this.done = false; (async () => { try { for (const q of ids) await this.quest(q); this.log.push('FINISHED'); } catch (e) { this.log.push(`FAILED ${e.message}`); } this.bot(false); this.done = true; })(); },
+});
+
+/** Campaign two. dev.won(18) makes a finished campaign-one save; await dev.burn({ pick, real }) plays the whole story through the real screens.
+ *  pick: { 'part of a question': 'part of an answer' }; anything else takes the first answer. Puzzles are skipped by standing next to the next scene. */
+Object.assign(window.dev, {
+  async won(lvl = 18, tier = 3) { const g = state.g; for (const q of ['q_eric', 'q_shane', 'q_melissa', 'q_tide', 'q_king']) g.quests[q] = 'done'; g.gold = 9000; this.party(lvl, tier); await this.go('crossways', 21, 12); },
+  answers: {}, asked: [],
+  talker(on = true) {
+    clearInterval(this.tv); if (!on) return;
+    this.tv = setInterval(() => {
+      if (scene.on) { if (!scene.B?.over) scene.auto = true; if (ui.busy) key('Enter', 10); return; } if (!ui.busy) return; const w = [...document.querySelectorAll('.item')].filter((e) => e.offsetParent), q = [...document.querySelectorAll('.say, .talk, .dlg, .win')].map((e) => e.textContent).join(' '); if (!w.length) return key('Enter', 10);
+      const want = Object.entries(this.answers).find(([k]) => q.includes(k))?.[1], hit = want && w.find((e) => e.textContent.includes(want)); const t = hit || w[0]; this.asked.push(t.textContent.slice(0, 60)); t.click();
+    }, 60);
+  },
+  /** One step of the story: finds whoever or whatever moves it on, stands beside it, and starts it. */
+  async step1() {
+    const s = state.g.tale, o = objective(s); if (!o) return false;
+    const on = Object.keys(SCENES).filter((k) => SCENES[k].when(s)), spots = [];
+    const { DELVES } = await import('./world/delves.js'); for (const [d, D] of Object.entries(DELVES)) for (const z of Object.keys(D.zones)) for (const e of delve(`${d}:${z}`).entities) if ((e.kind === 'scene' || e.kind === 'trig') && on.includes(e.scene)) spots.push([`${d}:${z}`, e]);
+    const people = Object.entries(PEOPLE).flatMap(([m, l]) => l.filter((n) => (!n.when || n.when(s)) && n.mark?.(s)).map((n) => [m, n]));
+    const pick = spots.filter(([m]) => o.at.includes(m.split(':')[0])).sort((a, b) => (SCENES[a[1].scene].boss ? 1 : 0) - (SCENES[b[1].scene].boss ? 1 : 0))[0], who = people.find(([, n]) => (this.prefer || []).includes(n.id)) || people.find(([m]) => o.at.includes(m)) || people[0];
+    if (who && (!pick || o.at.includes(who[0]))) { this.log.push(`${o.name}: talk to ${who[1].id} in ${who[0]}`); await field.warp(who[0], who[0] === 'ember' ? ALL_PLACES[who[1].near].x : 16, who[0] === 'ember' ? ALL_PLACES[who[1].near].y + 1 : 17, 'down'); await wait(100); await this.idle(); if (JSON.stringify(s) === this.snap && (!who[1].when || who[1].when(s)) && who[1].mark(s)) await field.chat(who[1]); }
+    else if (pick) { this.log.push(`${o.name}: ${pick[1].scene} in ${pick[0]}`); await field.warp(pick[0], delve(pick[0]).spawn.x, delve(pick[0]).spawn.y, 'up'); await wait(50); await tale.face(pick[1].scene); }
+    else if (JSON.stringify(s) !== this.auto) { this.auto = JSON.stringify(s); this.log.push(`${o.name}: walk into ${o.at[0]}`); await field.warp(o.at[0], 16, 17, 'down'); await wait(200); }
+    else { this.log.push(`${o.name}: nothing to do! ${o.at}`); return false; }
+    await this.idle(); return true;
+  },
+  /** Back to the start of the story at level 30, in Cinderhold. */
+  async reset(lvl = 30, tier = 4) { const { newTale } = await import('./story/ember.js'); state.g.tale = { ...newTale(), met: 1, arrived: 1 }; state.g.puz = {}; state.g.gold = 9000; for (const k of Object.keys(state.g.flags)) if (k.startsWith('c_')) delete state.g.flags[k]; this.party(lvl, tier); await this.go('cinderhold', 16, 20); this.same = 0; this.auto = ''; },
+  async burn({ pick = {}, prefer = [], real = false, max = 60 } = {}) {
+    this.prefer = prefer;    this.log = []; this.asked = []; this.answers = pick; this.done = false; const f = field.fight; if (!real) field.fight = async (l) => { this.log.push(`  fight ${l.map((e) => e.id).join('+')} L${l[0].lvl}`); return 'win'; };
+    this.talker(); field.noFights = true;
+    try { for (let i = 0; i < max && state.g.tale.beat !== 'done'; i++) { const a = JSON.stringify(state.g.tale); this.snap = a; if (!(await this.step1())) break; if (JSON.stringify(state.g.tale) === a && ++this.same > 3) { this.log.push('STUCK'); break; } if (JSON.stringify(state.g.tale) !== a) this.same = 0; } this.log.push(`ended at ${state.g.tale.beat}/${state.g.tale.end}`); } catch (e) { this.log.push(`FAILED ${e.stack?.slice(0, 400)}`); }
+    field.fight = f; this.talker(false); field.noFights = false; this.done = true; return this.log;
+  }, same: 0,
+  /** Plays a written-down puzzle solution with the real movement: dev.solve('slag:drifts', ['step up', 'push left', 'act up', ...]). */
+  async solve(id, moves) {
+    const g = state.g, jet = field.jetOn; delete g.puz[id]; await this.go(id); field.noFights = true; field.jetOn = () => false; this.talker(); this.answers = {}; const ff = field.fight; field.fight = async () => 'win'; let i = 0, why = '';
+    const settleDown = async () => { for (let k = 0; k < 400 && (field.move || ui.busy || field.locked); k++) { if (field.move) field.update(0.1); else await wait(15); } };
+    for (; i < moves.length; i++) {
+      const [what, d] = moves[i].split(' '), at = [g.x, g.y, g.map, JSON.stringify(field.puz)].join(); if (what === 'scene') { const e = field.ents.find((q) => q.scene === d); if (!e) { why = `no scene ${d}`; break; } await tale.face(d); await settleDown(); continue; }
+      if (what === 'step' || what === 'push') field.step(d); else { g.dir = d; if (what === 'hop') field.hop(); else field.act(); }
+      await settleDown(); if (g.map === at.split(',')[2] && [g.x, g.y, g.map, JSON.stringify(field.puz)].join() === at) { why = `stuck at ${g.x},${g.y} on move ${i} (${moves[i]})`; break; }
+    }
+    this.talker(false); field.jetOn = jet; field.fight = ff; await wait(700); return `${id}: ${why || `done in ${moves.length} moves, now on ${g.map}`}`;
+  },
 });

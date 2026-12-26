@@ -209,6 +209,7 @@ function bolt(b) {
 const ENV = { // sky top, sky bottom, far hills, near hills, ground, tree style
   heartland: ['#5fa8e0', '#cfeaf2', '#8fb8c0', '#5f9a58', '#6fae4e'], highlands: ['#6a9ad8', '#f0dcc0', '#a89aa8', '#7a7068', '#8f9a58'], fernwood: ['#2f6a78', '#9ad8b8', '#4f8a7a', '#2f6a4a', '#3f8a5a'], meadow: ['#78b8f0', '#fdeef0', '#b8d0b8', '#8fb868', '#8fc25a'], frost: ['#6a8ac0', '#e8f0fa', '#b8cce4', '#9ab4d4', '#e4edf6'],
   mirewood: ['#3f4a58', '#a8b890', '#5f6f60', '#3f4f3a', '#66794a'], saltcoast: ['#58b0e8', '#fdf0d0', '#5aa2d6', '#7ab8d8', '#e6d29a'], sea: ['#4a8ad0', '#d8f0f8', '#3f78b8', '#4f8ac8', '#4a90cc'],
+  ashfields: ['#3a1c2c', '#e87a3c', '#6a3438', '#4a2c34', '#7d7078'], glasswood: ['#241c38', '#a85a6a', '#4a3a58', '#332a44', '#554c5c'], slaglands: ['#4a1a1c', '#ff9a3c', '#7a3228', '#4f2628', '#6e5a5c'], scorch: ['#2a0e18', '#ff6a2c', '#5a2024', '#3a161c', '#4f444e'],
 };
 function backdrop(env, w, h, hor) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); const D = env.dungeon, E = ENV[env.zone] || ENV.heartland, gcol = D ? D.floor : env.sand ? '#e6d29a' : E[4];
@@ -224,7 +225,7 @@ function backdrop(env, w, h, hor) {
     }
   }
   x.putImageData(im, 0, 0);
-  if (!D && env.zone !== 'sea') { const n = env.forest || ['fernwood', 'mirewood'].includes(env.zone) ? w / 13 : env.zone === 'saltcoast' || env.sand ? 0 : w / 46; for (let i = 0; i < n; i++) { const s = object(i % 3 ? O.TREE : O.DENSE, env.zone, i % 2); x.drawImage(s.cv, Math.round(hash(i, 1, 6) * w - 14), hor - s.cv.height + 5 + Math.round(hash(i, 2, 6) * 7)); } }
+  if (!D && env.zone !== 'sea') { const n = env.forest || ['fernwood', 'mirewood', 'glasswood'].includes(env.zone) ? w / 13 : env.zone === 'saltcoast' || env.sand ? 0 : w / 46; for (let i = 0; i < n; i++) { const s = object(i % 3 ? O.TREE : O.DENSE, env.zone, i % 2); x.drawImage(s.cv, Math.round(hash(i, 1, 6) * w - 14), hor - s.cv.height + 5 + Math.round(hash(i, 2, 6) * 7)); } }
   if (D) for (let i = 0; i < w / 90; i++) { const X = 40 + i * 90, gr = x.createRadialGradient(X, hor * 0.55, 2, X, hor * 0.55, 46); gr.addColorStop(0, 'rgba(255,190,100,.5)'); gr.addColorStop(1, 'rgba(255,160,80,0)'); x.fillStyle = gr; x.fillRect(X - 50, 0, 100, hor); x.fillStyle = '#5a3a22'; x.fillRect(X - 1, hor * 0.55, 3, 11); x.fillStyle = '#ffd97a'; x.fillRect(X - 2, hor * 0.55 - 6, 5, 7); x.fillStyle = '#fff6d0'; x.fillRect(X - 1, hor * 0.55 - 4, 3, 4); }
   return c;
 }

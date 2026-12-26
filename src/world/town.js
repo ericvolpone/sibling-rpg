@@ -1,6 +1,7 @@
 /** Towns: layout, buildings and the people in them. */
 import { T, O, idx } from './tiles.js';
 import { mulberry } from '../core/rng.js';
+import { PEOPLE } from '../story/ember.js';
 
 const L = (skin, hair, hairStyle, top, bottom, o = {}) => ({ skin, hair, hairStyle, top, bottom, ...o });
 const A = '#f0c8a0', B = '#c98d63', C = '#8a5a3c', D = '#e8b48c';
@@ -53,6 +54,7 @@ export const TOWNS = {
       { id: 'tobias', name: 'Tobias the Climber', x: 10, y: 14, look: L(A, '#a85a2a', 'short', '#c8702a', '#4a4a3a', { beard: 2 }), quest: () => 'q_wyrm', lines: () => ['One day I’ll go all the way up. Or halfway again.'] },
       { id: 'nell', name: 'Nell', x: 21, y: 19, wander: 3, kid: true, look: L(D, '#2a1a14', 'long', '#8a6ac0', '#4a4a6a', { skirt: true }), lines: () => ['If a monster is standing still by a treasure, it’s a TOUGH one. I counted six in the whole world!'] },
       { id: 'garrow', name: 'Garrow', x: 13, y: 16, wander: 2, look: L(B, '#6a6a6a', 'short', '#6a5a4a', '#3a3230', { beard: 3 }), lines: () => ['Defend isn’t just for cowards. You take half and your next turn comes sooner.', 'Watch the order bar at the top. It tells you who’s next.'] },
+      { id: 'sable', name: 'Sable', x: 22, y: 11, sable: true, when: (g) => g.quests.q_king === 'done', look: L(C, '#2a2430', 'hat', '#5a4a52', '#2f2a34') },
     ],
   },
   saltwick: {
@@ -74,6 +76,16 @@ export const TOWNS = {
       { id: 'dilly', name: 'Dilly', x: 23, y: 16, wander: 3, kid: true, look: L(D, '#5a2a4a', 'long', '#5a8a6a', '#4a4a4a', { skirt: true }), lines: () => ['We’re a SECRET village. Did you see the sign?'] },
     ],
   },
+  cinderhold: {
+    name: 'Cinderhold', ground: T.ASH, tree: O.PEAK, roof: '#7a3a34', wall: '#8a7a78', center: O.STATUE, seed: 31,
+    houses: [inn(4, 5, { label: 'The Damp Blanket Inn' }), shop(24, 5, { label: 'Ash & Iron Outfitters' }), home(14, 4, { w: 6, label: 'The Cinderguard', lines: ['A map of the valley, bristling with pins. In a drawer there’s a list of names. It’s been unfolded and folded so often it’s come apart in four.'] }), home(4, 17, { label: 'Low Street', lines: ['A row of small doors, with new paint over old scorch marks. Somebody’s planted a window box. It’s doing its best.'] }), home(25, 17, { label: 'Bucket House', lines: ['Three hundred buckets. Every one has a name on it.'] })],
+    npcs: PEOPLE.cinderhold,
+  },
+  kettle: {
+    name: 'Kettle', ground: T.BASALT, tree: O.DENSE, roof: '#4a5a7a', wall: '#6f6a80', center: O.LAMP, seed: 32,
+    houses: [inn(4, 5, { label: 'The Warm Stone' }), shop(24, 5, { label: 'Whatever Tolly Found' }), home(13, 4, { label: 'The Schoolroom', lines: ['Eleven small chairs. On the board: “HOW BIG IS THE ASHMOTHER?” Under it, in many different hands: “VERY.”'] })],
+    npcs: PEOPLE.kettle,
+  },
 };
 
 const cache = {};
@@ -86,7 +98,7 @@ function build(id) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const e = Math.min(x, y, w - 1 - x, h - 1 - y), r = rnd();
     if (e < 2 || (e === 2 && r < 0.45)) m.obj[idx(m, x, y)] = D0.tree;
-    else if (r > 0.9) m.obj[idx(m, x, y)] = D0.ground === T.SAND ? O.PEBBLE : O.FLOWER; else if (r > 0.65) m.obj[idx(m, x, y)] = O.TUFT;
+    else if (r > 0.9) m.obj[idx(m, x, y)] = [T.SAND, T.ASH, T.BASALT].includes(D0.ground) ? O.PEBBLE : O.FLOWER; else if (r > 0.65) m.obj[idx(m, x, y)] = O.TUFT;
   }
   for (let y = 11; y < h; y++) { put(16, y, T.PLAZA); put(17, y, T.PLAZA); }          // main street to the south gate
   for (let y = 9; y <= 15; y++) for (let x = 13; x <= 20; x++) put(x, y, T.PLAZA);     // square
@@ -104,7 +116,7 @@ function build(id) {
   if (D0.dock) { for (let y = 14; y < h; y++) for (let x = 25; x < w; x++) put(x, y, x < 27 || y < 16 ? T.SHALLOW : T.DEEP); for (let x = 18; x < 31; x++) put(x, 19, T.BRIDGE); }
   m.obj[idx(m, 16, 13)] = D0.center; m.obj[idx(m, 17, 13)] = O.SOLID; // two-tile centerpiece
   for (const [x, y] of [[13, 9], [20, 9], [13, 15], [20, 15], [15, 21], [18, 21]]) m.obj[idx(m, x, y)] = O.LAMP;
-  if (id !== 'mossgrave') m.obj[idx(m, 21, 14)] = O.STALL;
+  if (!['mossgrave', 'cinderhold', 'kettle'].includes(id)) m.obj[idx(m, 21, 14)] = O.STALL;
   for (const x of [13, 14, 19, 20]) m.obj[idx(m, x, h - 5)] = O.FENCE;
   for (const p of D0.npcs) { const i = idx(m, p.x, p.y); m.obj[i] = O.NONE; m.entities.push({ kind: 'npc', npc: p, x: p.x, y: p.y, hx: p.x, hy: p.y }); }
   m.spawn = { x: 16, y: h - 2 };

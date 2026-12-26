@@ -30,14 +30,15 @@ On touch, tap something once to read about it and tap it again to use it. The wh
 ```bash
 npm install
 npm run dev     # play locally
-npm test        # checks the world is walkable and the fights are fair
+npm test        # checks the worlds are walkable, the fights are fair, every puzzle can be solved and every story choice leads to an ending
 npm run build
 ```
 
 Pushing to `main` deploys to GitHub Pages.
 
 - `src/data/` heroes, talent webs and builds (`webs.js`), skills, enemies, items, quests: most tweaks happen here
-- `src/world/` the overworld, towns and dungeons
+- `src/world/` the overworlds, towns, dungeons (`dungeon.js`) and puzzle dungeons (`delves.js`)
+- `src/story/` campaign two, "The Long Burn": its people, scenes, choices and endings. `src/scenes/tale.js` plays them
 - `src/core/` combat, party and save logic
 - `src/art/` all the pixel art, drawn in code
 - `src/scenes/`, `src/ui/` screens and menus
